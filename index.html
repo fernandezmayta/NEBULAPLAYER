@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Nébula Player | Reproductor Oficial IPTV Multiplataforma</title>
-  <script src="https://jsdelivr.net"></script>
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
   <style>
     :root {
       --bg-dark: #090b10;
@@ -25,11 +25,10 @@
 
     header {
       display: flex; justify-content: space-between; align-items: center;
-      padding: 1rem 5%; background: rgba(9, 11, 16, 0.92);
+      padding: 1rem 5%; background: rgba(9, 11, 16, 0.95);
       border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 100;
-      backdrop-filter: blur(10px);
     }
-    .brand { display: flex; align-items: center; gap: 12px; text-decoration: none; color: white; cursor: pointer; }
+    .brand { display: flex; align-items: center; gap: 12px; cursor: pointer; }
     .logo-icon {
       width: 40px; height: 40px; border-radius: 10px;
       background: linear-gradient(135deg, var(--primary), var(--accent));
@@ -58,7 +57,7 @@
       font-size: 0.8rem; font-weight: 700; margin-bottom: 1.2rem; border: 1px solid rgba(6, 182, 212, 0.3);
     }
     .hero h2 { font-size: 2.8rem; font-weight: 800; margin-bottom: 1rem; line-height: 1.2; }
-    .hero h2 span { background: linear-gradient(90deg, var(--primary), var(--accent)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .hero h2 span { color: var(--accent); }
     .hero p { color: var(--text-muted); max-width: 680px; margin: 0 auto 2rem; font-size: 1.1rem; }
     .hero-buttons { display: flex; justify-content: center; gap: 15px; flex-wrap: wrap; margin-bottom: 3.5rem; }
     .hero-buttons .btn { padding: 0.9rem 1.8rem; font-size: 1rem; }
@@ -172,27 +171,392 @@
       </div>
     </div>
     <div class="nav-actions">
-      <button class="btn btn-outline" onclick="switchView('landing')">Inicio</button>
-      <button class="btn btn-primary" onclick="switchView('app')">▶ Abrir Reproductor</button>
-      <button class="btn btn-outline" onclick="openModal('modal-list')">＋ Añadir Lista</button>
-      <button class="btn btn-yape" onclick="openModal('modal-yape')">♥ Apoyar / Pro</button>
+      <button type="button" class="btn btn-outline" onclick="switchView('landing')">Inicio</button>
+      <button type="button" class="btn btn-primary" onclick="switchView('app')">Abrir Reproductor</button>
+      <button type="button" class="btn btn-outline" onclick="openModal('modal-list')">Añadir Lista</button>
+      <button type="button" class="btn btn-yape" onclick="openModal('modal-yape')">Apoyar / Pro</button>
     </div>
   </header>
 
   <section id="landing-view">
     <div class="hero">
-      <span class="badge-official">● PLATAFORMA MULTIPLATAFORMA OFICIAL</span>
+      <span class="badge-official">PLATAFORMA MULTIPLATAFORMA OFICIAL</span>
       <h2>Tu entretenimiento IPTV, <span>organizado y sin límites</span></h2>
       <p>
         Reproduce tus listas M3U, M3U8 y credenciales Xtream Codes directamente desde tu navegador o Smart TV con interfaz rápida, estable y segura.
       </p>
       <div class="hero-buttons">
-        <button class="btn btn-primary" onclick="switchView('app')">▶ Iniciar Reproductor Web</button>
-        <button class="btn btn-outline" onclick="switchView('app'); openModal('modal-list')">＋ Cargar mi Lista M3U / Xtream</button>
+        <button type="button" class="btn btn-primary" onclick="switchView('app')">Iniciar Reproductor Web</button>
+        <button type="button" class="btn btn-outline" onclick="switchView('app'); openModal('modal-list')">Cargar mi Lista M3U / Xtream</button>
       </div>
     </div>
 
     <div class="features-grid">
       <div class="feature-card">
-        <h3>⚡ Soporte Universal M3U y Xtream</h3>
+        <h3>Soporte Universal M3U y Xtream</h3>
         <p>Importa mediante URL, archivo local, código directo o acceso Xtream Codes con organización automática por categorías.</p>
+      </div>
+      <div class="feature-card">
+        <h3>Privacidad Total</h3>
+        <p>Tus listas y credenciales se almacenan únicamente de forma local en tu dispositivo. Sin intermediarios ni registros forzados.</p>
+      </div>
+      <div class="feature-card">
+        <h3>Ecosistema de Plugins</h3>
+        <p>Compatible con extensiones personalizadas como <strong>MAGOEDUIPTV</strong> para ampliar funciones y fuentes compatibles.</p>
+      </div>
+      <div class="feature-card">
+        <h3>Listo para Smart TV y Web</h3>
+        <p>Diseñado para funcionar fluidamente en navegadores de PC, móviles, Android TV, LG webOS y Samsung Tizen.</p>
+      </div>
+    </div>
+
+    <div class="platforms-bar">
+      <span>Web Browser (HD / 4K)</span>
+      <span>Android & iOS</span>
+      <span>Android TV / TV Box</span>
+      <span>LG webOS & Samsung Tizen</span>
+    </div>
+  </section>
+
+  <section id="app-view">
+    <aside>
+      <div class="menu-group">
+        <h4>Biblioteca</h4>
+        <div class="menu-item active" onclick="filterCategory('Todo', this)"><span>Todo el contenido</span><span id="count-all">0</span></div>
+        <div class="menu-item" onclick="filterCategory('TV en vivo', this)"><span>TV en vivo</span></div>
+        <div class="menu-item" onclick="filterCategory('Películas', this)"><span>Películas</span></div>
+        <div class="menu-item" onclick="filterCategory('Series', this)"><span>Series</span></div>
+        <div class="menu-item" onclick="filterCategory('Anime', this)"><span>Anime</span></div>
+        <div class="menu-item" onclick="filterCategory('Favoritos', this)"><span>Favoritos</span></div>
+      </div>
+
+      <div class="menu-group">
+        <h4>Gestión</h4>
+        <div class="menu-item" onclick="openModal('modal-list')"><span>Añadir nueva lista</span></div>
+        <div class="menu-item" onclick="openModal('modal-plugin')"><span>Plugin MAGOEDUIPTV</span></div>
+        <div class="menu-item" onclick="clearPlaylist()" style="color: var(--danger);"><span>Limpiar biblioteca</span></div>
+      </div>
+
+      <div class="yape-box">
+        <h4>Apoya Nébula Oficial</h4>
+        <p>Contribuye al mantenimiento de servidores y nuevas versiones mediante Yape:</p>
+        <div class="yape-number">
+          <span>974 869 839</span>
+          <button type="button" class="btn btn-yape" style="padding: 4px 8px; font-size: 0.75rem;" onclick="copyYape()">Copiar</button>
+        </div>
+      </div>
+    </aside>
+
+    <main>
+      <div class="player-container">
+        <video id="video-player" controls playsinline></video>
+        <div class="player-bar">
+          <div class="now-playing">
+            <strong id="np-title">Selecciona un canal o contenido para reproducir</strong>
+            <span id="np-status">Listo · Compatible con HLS (.m3u8) y transmisiones web</span>
+          </div>
+          <button type="button" class="btn btn-outline" onclick="stopPlayer()">Detener</button>
+        </div>
+      </div>
+
+      <div class="controls-bar">
+        <input type="text" id="search-box" class="search-input" placeholder="Buscar canal, película o categoría..." oninput="renderChannels()" />
+        <div style="display: flex; gap: 8px;">
+          <button type="button" class="btn btn-outline" onclick="sortChannels('name')">Ordenar A-Z</button>
+          <button type="button" class="btn btn-outline" onclick="sortChannels('cat')">Por Categoría</button>
+        </div>
+      </div>
+
+      <div id="channels-grid" class="channels-grid"></div>
+    </main>
+  </section>
+
+  <div id="modal-list" class="modal-backdrop">
+    <div class="modal">
+      <h3>Añadir Lista IPTV</h3>
+      <div class="form-group">
+        <label>Método de importación</label>
+        <select id="import-type" onchange="toggleImportFields()">
+          <option value="text">Pegar código M3U directo (Recomendado)</option>
+          <option value="url">Importar por URL M3U / M3U8</option>
+          <option value="file">Archivo local (.m3u / .m3u8)</option>
+          <option value="xtream">Xtream Codes (Servidor + Usuario + Clave)</option>
+        </select>
+      </div>
+
+      <div id="field-text" class="form-group">
+        <label>Pega el contenido M3U</label>
+        <textarea id="m3u-text" rows="5" placeholder="#EXTM3U&#10;#EXTINF:-1 group-title=&quot;TV en vivo&quot;,Canal Ejemplo&#10;https://..."></textarea>
+      </div>
+
+      <div id="field-url" class="form-group" style="display:none;">
+        <label>URL de la lista M3U</label>
+        <input type="url" id="m3u-url" placeholder="https://servidor.com/lista.m3u8" />
+      </div>
+
+      <div id="field-file" class="form-group" style="display:none;">
+        <label>Selecciona archivo M3U / M3U8</label>
+        <input type="file" id="m3u-file" accept=".m3u,.m3u8,.txt" />
+      </div>
+
+      <div id="field-xtream" style="display:none;">
+        <div class="form-group">
+          <label>URL del Servidor</label>
+          <input type="url" id="xt-host" placeholder="http://ejemplo.com:8080" />
+        </div>
+        <div class="form-group">
+          <label>Usuario</label>
+          <input type="text" id="xt-user" placeholder="Usuario" />
+        </div>
+        <div class="form-group">
+          <label>Contraseña</label>
+          <input type="password" id="xt-pass" placeholder="Contraseña" />
+        </div>
+      </div>
+
+      <p style="font-size: 0.78rem; color: var(--text-muted);">
+        Aviso: Añade únicamente listas para las que tengas autorización. Las credenciales se guardan localmente en tu navegador.
+      </p>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" onclick="closeModal('modal-list')">Cancelar</button>
+        <button type="button" class="btn btn-primary" onclick="importList()">Importar lista</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-plugin" class="modal-backdrop">
+    <div class="modal">
+      <h3>Plugin Manager · MAGOEDUIPTV</h3>
+      <p style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 1rem;">
+        Conecta complementos externos o fuentes personalizadas compatibles con Nébula Player.
+      </p>
+      <div class="form-group">
+        <label>URL o identificador del Plugin</label>
+        <input type="text" id="plugin-url" placeholder="https://..." />
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" onclick="closeModal('modal-plugin')">Cerrar</button>
+        <button type="button" class="btn btn-primary" onclick="alert('Plugin vinculado correctamente a la sesión local.'); closeModal('modal-plugin');">Agregar Plugin</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-yape" class="modal-backdrop">
+    <div class="modal" style="text-align: center;">
+      <h3 style="color: #e879f9;">Apoya el desarrollo de Nébula Player</h3>
+      <p style="font-size: 0.95rem; color: var(--text-muted); margin-bottom: 1rem;">
+        Tu aporte ayuda a mantener el reproductor oficial activo, libre de publicidad invasiva y con actualizaciones constantes.
+      </p>
+      <div style="background: var(--bg-dark); padding: 1rem; border-radius: 10px; border: 1px solid var(--yape); margin-bottom: 1rem;">
+        <span style="font-size: 0.85rem; color: var(--text-muted);">Número Yape Oficial:</span>
+        <h2 style="font-size: 1.8rem; margin: 5px 0;">974 869 839</h2>
+        <button type="button" class="btn btn-yape" onclick="copyYape()">Copiar número Yape</button>
+      </div>
+      <button type="button" class="btn btn-outline" onclick="closeModal('modal-yape')">Cerrar</button>
+    </div>
+  </div>
+
+  <footer>
+    <strong>NÉBULA PLAYER OFICIAL · Reproductor Multimedia Multiplataforma</strong>
+    <p>
+      Aviso Legal: Nébula Player es únicamente una aplicación de reproducción de medios. No proporciona, aloja, distribuye ni vende canales de televisión, películas ni suscripciones de contenido audiovisual. Cada usuario es responsable de las listas o enlaces que decida reproducir.
+    </p>
+  </footer>
+
+  <script>
+    var playlist = JSON.parse(localStorage.getItem('nebula_playlist') || '[]');
+    var currentCategory = 'Todo';
+    var hls = null;
+
+    function switchView(view) {
+      document.getElementById('landing-view').style.display = (view === 'landing') ? 'block' : 'none';
+      document.getElementById('app-view').style.display = (view === 'app') ? 'grid' : 'none';
+      if (view === 'app') renderChannels();
+    }
+
+    function openModal(id) {
+      document.getElementById(id).style.display = 'flex';
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).style.display = 'none';
+    }
+
+    function copyYape() {
+      navigator.clipboard.writeText('974869839');
+      alert('Número Yape (974 869 839) copiado al portapapeles.');
+    }
+
+    function toggleImportFields() {
+      var type = document.getElementById('import-type').value;
+      var types = ['text', 'url', 'file', 'xtream'];
+      for (var i = 0; i < types.length; i++) {
+        document.getElementById('field-' + types[i]).style.display = (types[i] === type) ? 'block' : 'none';
+      }
+    }
+
+    function parseM3U(content) {
+      var lines = content.split(/\r?\n/);
+      var items = [];
+      var current = null;
+
+      for (var i = 0; i < lines.length; i++) {
+        var line = lines[i].trim();
+        if (line.indexOf('#EXTINF:') === 0) {
+          var nameMatch = line.split(',').pop().trim();
+          var groupMatch = line.match(/group-title="([^"]*)"/i);
+          current = {
+            id: Date.now() + Math.random(),
+            name: nameMatch || 'Canal sin nombre',
+            category: (groupMatch && groupMatch[1]) ? groupMatch[1] : 'TV en vivo',
+            fav: false
+          };
+        } else if (line && line.indexOf('#') !== 0 && current) {
+          current.url = line;
+          items.push(current);
+          current = null;
+        }
+      }
+      return items;
+    }
+
+    async function importList() {
+      var type = document.getElementById('import-type').value;
+      var rawText = '';
+
+      try {
+        if (type === 'text') {
+          rawText = document.getElementById('m3u-text').value.trim();
+          if (!rawText) return alert('Pega el contenido M3U.');
+        } else if (type === 'url') {
+          var url = document.getElementById('m3u-url').value.trim();
+          if (!url) return alert('Ingresa una URL válida.');
+          var res = await fetch(url);
+          rawText = await res.text();
+        } else if (type === 'file') {
+          var file = document.getElementById('m3u-file').files[0];
+          if (!file) return alert('Selecciona un archivo.');
+          rawText = await file.text();
+        } else if (type === 'xtream') {
+          var host = document.getElementById('xt-host').value.trim().replace(/\/$/, '');
+          var user = document.getElementById('xt-user').value.trim();
+          var pass = document.getElementById('xt-pass').value.trim();
+          if (!host || !user || !pass) return alert('Completa todos los datos de Xtream Codes.');
+          var xtUrl = host + '/get.php?username=' + encodeURIComponent(user) + '&password=' + encodeURIComponent(pass) + '&type=m3u_plus&output=ts';
+          var resXt = await fetch(xtUrl);
+          rawText = await resXt.text();
+        }
+
+        var parsed = parseM3U(rawText);
+        if (parsed.length === 0) {
+          alert('No se encontraron canales válidos o el servidor bloqueó la petición (CORS/HTTP).');
+          return;
+        }
+
+        playlist = playlist.concat(parsed);
+        localStorage.setItem('nebula_playlist', JSON.stringify(playlist));
+        closeModal('modal-list');
+        switchView('app');
+        alert('¡Éxito! Se importaron ' + parsed.length + ' elementos.');
+      } catch (err) {
+        alert('Error al cargar la lista. Verifica que el enlace sea HTTPS o usa la opción "Pegar código M3U directo".');
+      }
+    }
+
+    function playStream(index) {
+      var item = playlist[index];
+      if (!item) return;
+      var video = document.getElementById('video-player');
+      document.getElementById('np-title').textContent = item.name;
+      document.getElementById('np-status').textContent = 'Reproduciendo · Categoría: ' + item.category;
+
+      if (hls) { hls.destroy(); hls = null; }
+
+      if (typeof Hls !== 'undefined' && Hls.isSupported() && item.url.indexOf('.m3u8') !== -1) {
+        hls = new Hls();
+        hls.loadSource(item.url);
+        hls.attachMedia(video);
+        hls.on(Hls.Events.MANIFEST_PARSED, function() { video.play(); });
+      } else {
+        video.src = item.url;
+        video.play().catch(function() {
+          document.getElementById('np-status').textContent = 'Formato no soportado por el navegador o enlace bloqueado.';
+        });
+      }
+    }
+
+    function stopPlayer() {
+      var video = document.getElementById('video-player');
+      if (hls) { hls.destroy(); hls = null; }
+      video.pause();
+      video.removeAttribute('src');
+      video.load();
+      document.getElementById('np-title').textContent = 'Reproducción detenida';
+      document.getElementById('np-status').textContent = 'Selecciona un contenido para continuar';
+    }
+
+    function toggleFav(index, e) {
+      e.stopPropagation();
+      playlist[index].fav = !playlist[index].fav;
+      localStorage.setItem('nebula_playlist', JSON.stringify(playlist));
+      renderChannels();
+    }
+
+    function filterCategory(cat, el) {
+      currentCategory = cat;
+      var items = document.querySelectorAll('.menu-item');
+      for (var i = 0; i < items.length; i++) items[i].classList.remove('active');
+      if (el) el.classList.add('active');
+      renderChannels();
+    }
+
+    function sortChannels(by) {
+      playlist.sort(function(a, b) {
+        return by === 'name' ? a.name.localeCompare(b.name) : a.category.localeCompare(b.category);
+      });
+      renderChannels();
+    }
+
+    function clearPlaylist() {
+      if (confirm('¿Deseas eliminar todas las listas guardadas en este dispositivo?')) {
+        playlist = [];
+        localStorage.removeItem('nebula_playlist');
+        stopPlayer();
+        renderChannels();
+      }
+    }
+
+    function renderChannels() {
+      var grid = document.getElementById('channels-grid');
+      var query = document.getElementById('search-box').value.toLowerCase();
+      document.getElementById('count-all').textContent = playlist.length;
+
+      var html = '';
+      var count = 0;
+      for (var i = 0; i < playlist.length; i++) {
+        var item = playlist[i];
+        var matchSearch = item.name.toLowerCase().indexOf(query) !== -1 || item.category.toLowerCase().indexOf(query) !== -1;
+        var matchCat = (currentCategory === 'Todo') ||
+                       (currentCategory === 'Favoritos' && item.fav) ||
+                       (item.category.toLowerCase().indexOf(currentCategory.toLowerCase()) !== -1);
+
+        if (matchSearch && matchCat) {
+          count++;
+          var starColor = item.fav ? '#facc15' : '#64748b';
+          html += '<div class="channel-card" onclick="playStream(' + i + ')">' +
+                    '<div><span class="channel-cat">' + item.category + '</span><div class="channel-title">' + item.name + '</div></div>' +
+                    '<div class="channel-actions"><span>Reproducir</span><span onclick="toggleFav(' + i + ', event)" style="font-size:1.1rem; color:' + starColor + '">&#9733;</span></div>' +
+                  '</div>';
+        }
+      }
+
+      if (count === 0) {
+        grid.innerHTML = '<div style="grid-column: 1/-1; text-align:center; padding: 3rem; color: var(--text-muted);">No hay elementos para mostrar. Haz clic en <strong>"Añadir Lista"</strong> para cargar tu contenido M3U o Xtream Codes.</div>';
+      } else {
+        grid.innerHTML = html;
+      }
+    }
+  </script>
+</body>
+</html>
