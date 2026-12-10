@@ -3,8 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Nébula Player Pro | Reproductor Oficial IPTV, Multipantalla & Addons</title>
+  <title>NÉBULA PLAYER PRO | Plataforma Oficial IPTV · Multipantalla &amp; Addons v4.0</title>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#090b10">
   <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mpegts.js@latest/dist/mpegts.min.js"></script>
   <style>
     :root {
       --bg-dark: #090b10;
@@ -15,117 +18,140 @@
       --accent: #06b6d4;
       --yape: #742284;
       --whatsapp: #25d366;
-      --stremio: #8a5cf6;
       --text-main: #f8fafc;
       --text-muted: #94a3b8;
       --border: #262e42;
       --danger: #ef4444;
     }
 
-    body.theme-oled {
+    body.oled-mode {
       --bg-dark: #000000;
-      --bg-card: #08080a;
-      --bg-panel: #111116;
-      --border: #1e1e26;
+      --bg-card: #050508;
+      --bg-panel: #0b0d14;
+      --border: #1a1f2e;
+    }
+
+    body.cinema-mode header,
+    body.cinema-mode aside,
+    body.cinema-mode .controls-bar,
+    body.cinema-mode .channels-grid,
+    body.cinema-mode footer {
+      display: none !important;
+    }
+
+    body.cinema-mode #app-view {
+      grid-template-columns: 1fr !important;
+      min-height: 100vh;
+    }
+
+    body.cinema-mode main {
+      padding: 0;
+      background: #000;
+    }
+
+    body.cinema-mode video {
+      max-height: 90vh;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
-    body { background-color: var(--bg-dark); color: var(--text-main); line-height: 1.6; transition: background 0.3s; }
+    body { background-color: var(--bg-dark); color: var(--text-main); line-height: 1.6; }
 
     header {
       display: flex; justify-content: space-between; align-items: center;
-      padding: 0.9rem 4%; background: rgba(9, 11, 16, 0.96);
+      padding: 1rem 4%; background: rgba(9, 11, 16, 0.96);
       border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 100;
+      flex-wrap: wrap; gap: 10px;
     }
     .brand { display: flex; align-items: center; gap: 12px; cursor: pointer; }
     .logo-icon {
       width: 40px; height: 40px; border-radius: 10px;
       background: linear-gradient(135deg, var(--primary), var(--accent));
       display: flex; align-items: center; justify-content: center;
-      font-weight: 900; font-size: 1.3rem;
+      font-weight: 900; font-size: 1.3rem; color: #fff;
     }
-    .brand-text h1 { font-size: 1.15rem; font-weight: 800; }
+    .brand-text h1 { font-size: 1.15rem; font-weight: 800; letter-spacing: 0.5px; }
     .brand-text span { font-size: 0.7rem; color: var(--accent); text-transform: uppercase; display: block; }
 
-    .nav-actions { display: flex; gap: 7px; flex-wrap: wrap; align-items: center; }
+    .nav-actions { display: flex; gap: 8px; flex-wrap: wrap; }
     .btn {
-      padding: 0.55rem 0.95rem; border-radius: 8px; border: none; font-weight: 600;
-      cursor: pointer; font-size: 0.85rem; transition: 0.2s;
+      padding: 0.55rem 1rem; border-radius: 8px; border: none; font-weight: 600;
+      cursor: pointer; font-size: 0.85rem; transition: 0.2s; color: var(--text-main);
     }
     .btn-primary { background: var(--primary); color: white; }
     .btn-primary:hover { background: var(--primary-hover); }
-    .btn-stremio { background: var(--stremio); color: white; }
     .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text-main); }
     .btn-outline:hover { border-color: var(--primary); background: rgba(99,102,241,0.15); }
     .btn-yape { background: var(--yape); color: white; }
-    .btn-active { background: var(--accent); color: #042f2e; font-weight: 800; }
+    .btn-addon { background: rgba(16, 185, 129, 0.15); border: 1px solid #10b981; color: #34d399; }
 
-    /* LANDING PAGE */
-    #landing-view { padding: 4rem 5%; max-width: 1180px; margin: 0 auto; text-align: center; }
+    #landing-view { padding: 4rem 5%; max-width: 1150px; margin: 0 auto; text-align: center; }
     .badge-official {
       display: inline-block; padding: 6px 14px; border-radius: 50px;
       background: rgba(6, 182, 212, 0.15); color: var(--accent);
       font-size: 0.8rem; font-weight: 700; margin-bottom: 1.2rem;
     }
-    .hero h2 { font-size: 2.6rem; font-weight: 800; margin-bottom: 1rem; }
+    .hero h2 { font-size: 2.5rem; font-weight: 800; margin-bottom: 1rem; }
     .hero h2 span { color: var(--accent); }
-    .hero p { color: var(--text-muted); max-width: 680px; margin: 0 auto 2rem; font-size: 1.05rem; }
-    .hero-buttons { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; margin-bottom: 3rem; }
+    .hero p { color: var(--text-muted); max-width: 650px; margin: 0 auto 2rem; font-size: 1.05rem; }
+    .hero-buttons { display: flex; justify-content: center; gap: 15px; flex-wrap: wrap; margin-bottom: 3rem; }
 
     .features-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1.2rem; text-align: left; }
-    .feature-card { background: var(--bg-card); padding: 1.4rem; border-radius: 12px; border: 1px solid var(--border); }
-    .feature-card h3 { font-size: 1.02rem; margin-bottom: 0.4rem; }
-    .feature-card p { font-size: 0.88rem; color: var(--text-muted); }
+    .feature-card { background: var(--bg-card); padding: 1.5rem; border-radius: 12px; border: 1px solid var(--border); }
+    .feature-card h3 { font-size: 1.05rem; margin-bottom: 0.4rem; }
+    .feature-card p { font-size: 0.9rem; color: var(--text-muted); }
 
-    /* APP VIEW */
-    #app-view { display: none; grid-template-columns: 265px 1fr; min-height: calc(100vh - 70px); }
-    aside { background: var(--bg-card); border-right: 1px solid var(--border); padding: 1.3rem; display: flex; flex-direction: column; gap: 1.2rem; }
-    .menu-group h4 { font-size: 0.72rem; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.5rem; }
+    #app-view { display: none; grid-template-columns: 260px 1fr; min-height: calc(100vh - 75px); }
+    aside { background: var(--bg-card); border-right: 1px solid var(--border); padding: 1.3rem; display: flex; flex-direction: column; gap: 1.3rem; }
+    .menu-group h4 { font-size: 0.72rem; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.5rem; letter-spacing: 0.6px; }
     .menu-item {
-      display: flex; justify-content: space-between; padding: 0.58rem 0.85rem;
+      display: flex; justify-content: space-between; align-items: center; padding: 0.6rem 0.85rem;
       border-radius: 8px; cursor: pointer; color: var(--text-muted); margin-bottom: 4px; font-size: 0.9rem;
     }
     .menu-item:hover, .menu-item.active { background: var(--bg-panel); color: white; }
     .menu-item.active { border-left: 3px solid var(--primary); }
 
-    .yape-box { background: #23112e; border: 1px solid var(--yape); padding: 0.95rem; border-radius: 10px; }
-    .yape-box h4 { color: #e879f9; margin-bottom: 4px; font-size: 0.92rem; }
+    .yape-box { background: #23112e; border: 1px solid var(--yape); padding: 1rem; border-radius: 10px; }
+    .yape-box h4 { color: #e879f9; margin-bottom: 4px; font-size: 0.9rem; }
     .yape-box p { font-size: 0.78rem; color: var(--text-muted); margin-bottom: 8px; }
-    .yape-number { display: flex; justify-content: space-between; align-items: center; background: rgba(0,0,0,0.4); padding: 6px 10px; border-radius: 6px; font-weight: 700; font-size: 0.9rem; }
+    .yape-number { display: flex; justify-content: space-between; align-items: center; background: rgba(0,0,0,0.4); padding: 6px 10px; border-radius: 6px; font-weight: 700; font-size: 0.85rem; }
 
-    main { padding: 1.4rem; }
+    main { padding: 1.5rem; }
 
-    /* MULTIPANTALLA */
-    .screens-wrapper { display: grid; grid-template-columns: 1fr; gap: 12px; margin-bottom: 1.2rem; }
-    .screens-wrapper.dual { grid-template-columns: 1fr 1fr; }
+    .screens-wrapper {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+    .screens-wrapper.dual {
+      grid-template-columns: 1fr 1fr;
+    }
+
     .player-container { background: #000; border-radius: 12px; overflow: hidden; border: 1px solid var(--border); }
-    .player-container.selected-screen { border: 2px solid var(--accent); }
-    video { width: 100%; max-height: 410px; background: #000; display: block; }
-    .screens-wrapper.dual video { max-height: 290px; }
-    .player-bar { background: var(--bg-panel); padding: 0.8rem 1rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    video { width: 100%; max-height: 430px; background: #000; display: block; }
+    .player-bar { background: var(--bg-panel); padding: 0.85rem 1.1rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+    .player-meta h3 { font-size: 1rem; font-weight: 700; }
+    .player-meta span { font-size: 0.78rem; color: var(--accent); display: block; }
+    .player-tools { display: flex; gap: 6px; flex-wrap: wrap; }
 
-    /* MODO CINE */
-    body.cinema-mode aside, body.cinema-mode .controls-bar, body.cinema-mode .channels-grid, body.cinema-mode footer { display: none !important; }
-    body.cinema-mode #app-view { grid-template-columns: 1fr; }
-    body.cinema-mode video { max-height: 78vh; }
+    .controls-bar { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 1.2rem; flex-wrap: wrap; }
+    .search-input { background: var(--bg-card); border: 1px solid var(--border); color: white; padding: 0.6rem 1rem; border-radius: 8px; min-width: 260px; flex: 1; }
 
-    .controls-bar { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 1rem; flex-wrap: wrap; align-items: center; }
-    .search-wrap { display: flex; gap: 6px; flex: 1; min-width: 260px; max-width: 420px; }
-    .search-input { background: var(--bg-card); border: 1px solid var(--border); color: white; padding: 0.6rem 1rem; border-radius: 8px; width: 100%; }
-
-    .channels-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 1rem; }
-    .channel-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 10px; padding: 1rem; cursor: pointer; display: flex; flex-direction: column; justify-content: space-between; }
-    .channel-card:hover { border-color: var(--primary); }
+    .channels-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); gap: 1rem; }
+    .channel-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 10px; padding: 1rem; transition: 0.2s; display: flex; flex-direction: column; justify-content: space-between; }
+    .channel-card:hover { border-color: var(--primary); transform: translateY(-2px); }
     .channel-cat { font-size: 0.7rem; color: var(--accent); text-transform: uppercase; font-weight: 700; }
-    .channel-title { font-weight: 600; margin: 6px 0; font-size: 0.95rem; }
-    .channel-actions { display: flex; justify-content: space-between; margin-top: 8px; font-size: 0.82rem; color: var(--text-muted); }
+    .channel-title { font-weight: 600; margin: 6px 0 10px; font-size: 0.95rem; word-break: break-word; }
+    .channel-actions { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 0.8rem; color: var(--text-muted); border-top: 1px solid var(--border); padding-top: 8px; }
+    .play-btn-mini { background: rgba(99,102,241,0.18); color: #a5b4fc; border: 1px solid rgba(99,102,241,0.4); padding: 4px 8px; border-radius: 6px; cursor: pointer; font-size: 0.75rem; font-weight: 600; }
+    .play-btn-mini:hover { background: var(--primary); color: #fff; }
 
     .modal-backdrop {
       display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.82);
       z-index: 200; align-items: center; justify-content: center; padding: 1rem;
     }
-    .modal { background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; width: 100%; max-width: 520px; padding: 1.5rem; max-height: 90vh; overflow-y: auto; }
-    .modal h3 { margin-bottom: 0.8rem; }
+    .modal { background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; width: 100%; max-width: 500px; padding: 1.5rem; max-height: 90vh; overflow-y: auto; }
+    .modal h3 { margin-bottom: 1rem; }
     .form-group { margin-bottom: 1rem; }
     .form-group label { display: block; font-size: 0.85rem; color: var(--text-muted); margin-bottom: 5px; }
     .form-group input, .form-group select, .form-group textarea {
@@ -133,19 +159,18 @@
     }
     .modal-footer { display: flex; justify-content: flex-end; gap: 10px; margin-top: 1.2rem; }
 
-    .addon-item {
-      background: var(--bg-panel); border: 1px solid var(--border); padding: 0.8rem;
-      border-radius: 8px; margin-bottom: 0.6rem; display: flex; justify-content: space-between; align-items: center; gap: 10px;
-    }
+    .addon-item { background: var(--bg-panel); border: 1px solid var(--border); padding: 0.85rem; border-radius: 8px; margin-bottom: 0.75rem; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .addon-item h4 { font-size: 0.92rem; }
+    .addon-item p { font-size: 0.78rem; color: var(--text-muted); }
 
     .wa-float {
       position: fixed; bottom: 20px; right: 20px; background: var(--whatsapp); color: #052e16;
       padding: 11px 16px; border-radius: 50px; font-weight: 800; text-decoration: none;
-      box-shadow: 0 4px 15px rgba(0,0,0,0.5); z-index: 150; font-size: 0.88rem;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.5); z-index: 150; font-size: 0.85rem;
     }
 
-    footer { border-top: 1px solid var(--border); padding: 2rem 5%; text-align: center; color: var(--text-muted); font-size: 0.82rem; background: var(--bg-card); }
-    @media (max-width: 850px) {
+    footer { border-top: 1px solid var(--border); padding: 1.8rem 5%; text-align: center; color: var(--text-muted); font-size: 0.82rem; background: var(--bg-card); }
+    @media (max-width: 900px) {
       #app-view { grid-template-columns: 1fr; }
       .screens-wrapper.dual { grid-template-columns: 1fr; }
     }
@@ -158,241 +183,226 @@
       <div class="logo-icon">N</div>
       <div class="brand-text">
         <h1>NÉBULA PLAYER PRO</h1>
-        <span>Plataforma Oficial IPTV · Multipantalla & Addons v4.0</span>
+        <span>Plataforma Oficial IPTV · Multipantalla &amp; Addons v4.0</span>
       </div>
     </div>
     <div class="nav-actions">
       <button type="button" class="btn btn-outline" onclick="switchView('landing')">Inicio</button>
       <button type="button" class="btn btn-primary" onclick="switchView('app')">▶ Reproductor</button>
-      <button type="button" class="btn btn-stremio" onclick="switchView('app'); openModal('modal-plugin')">🧩 Addons</button>
+      <button type="button" class="btn btn-addon" onclick="openModal('modal-addons')">🧩 Addons</button>
       <button type="button" class="btn btn-outline" onclick="openModal('modal-list')">＋ Lista</button>
-      <button type="button" class="btn btn-outline" onclick="toggleOled()" title="Cambiar a Negro Puro OLED">🌓 OLED</button>
+      <button type="button" class="btn btn-outline" onclick="toggleOLED()">◐ OLED</button>
       <button type="button" class="btn btn-yape" onclick="openModal('modal-yape')">♥ Yape</button>
     </div>
   </header>
 
   <section id="landing-view">
     <div class="hero">
-      <span class="badge-official">● EDICIÓN PRO v4.0 · MULTIPANTALLA + VOZ + ADDONS</span>
-      <h2>La nueva generación de <span>IPTV y Streaming Web</span></h2>
-      <p>Disfruta 2 canales simultáneos en modo Multipantalla, búsqueda por voz inteligente, Addons compatibles con Stremio, plugins tipo Kino TV y listas M3U / Xtream Codes.</p>
+      <span class="badge-official">● PLATAFORMA MULTIPLATAFORMA OFICIAL · V4.0 PRO</span>
+      <h2>Tu entretenimiento IPTV, <span>sin bloqueos y en multipantalla</span></h2>
+      <p>Compatible con listas M3U, M3U8, flujos en vivo TS, enlaces Xtream Codes sin extensión, películas MP4/MKV y Addons Kino/Stremio.</p>
       <div class="hero-buttons">
         <button type="button" class="btn btn-primary" onclick="switchView('app')">▶ Abrir Reproductor Pro</button>
-        <button type="button" class="btn btn-stremio" onclick="switchView('app'); openModal('modal-plugin')">🧩 Instalar Addons / Plugins</button>
-        <button type="button" class="btn btn-outline" onclick="openModal('modal-list')">＋ Cargar Lista M3U / Xtream</button>
+        <button type="button" class="btn btn-outline" onclick="openModal('modal-list')">＋ Importar Lista M3U / Xtream</button>
       </div>
     </div>
-
     <div class="features-grid">
       <div class="feature-card">
-        <h3>🖥️ Modo Multipantalla (2 en 1)</h3>
-        <p>Mira dos eventos o partidos en vivo al mismo tiempo en pantalla dividida directamente desde tu navegador.</p>
+        <h3>⚡ Proxy CORS &amp; HTTP Integrado</h3>
+        <p>Reproduce servidores Xtream HTTP y listas con bloqueo web directamente desde navegador o PWA.</p>
       </div>
       <div class="feature-card">
-        <h3>🎙️ Control por Voz Inteligente</h3>
-        <p>Presiona el micrófono y di el nombre del canal o película para buscarlo al instante sin escribir.</p>
+        <h3>📺 Multipantalla (2 TV)</h3>
+        <p>Mira dos canales o eventos deportivos en simultáneo con control independiente por pantalla.</p>
       </div>
       <div class="feature-card">
-        <h3>🧩 Addons Stremio & Kino TV</h3>
-        <p>Compatible con manifiestos manifest.json de Stremio y fuentes externas tipo Kino TV o MAGOEDUIPTV.</p>
+        <h3>🎬 Motor Híbrido Universal</h3>
+        <p>Soporte automático para HLS (.m3u8), MPEG-TS en vivo (.ts) y archivos VOD (.mp4 / .mkv).</p>
       </div>
       <div class="feature-card">
-        <h3>🎬 Modo Cine & Mini-Ventana PiP</h3>
-        <p>Activa el Modo Cine sin distracciones o saca el video en ventana flotante mientras exploras más canales.</p>
+        <h3>📱 Instalable como App (PWA)</h3>
+        <p>Instálalo en tu PC, Android o TV Box en un clic desde el navegador.</p>
       </div>
     </div>
   </section>
 
-  <section id="app-view">
+  <div id="app-view">
     <aside>
       <div class="menu-group">
         <h4>Biblioteca</h4>
         <div class="menu-item active" onclick="filterCategory('Todo', this)"><span>📺 Todo</span><span id="count-all">0</span></div>
-        <div class="menu-item" onclick="filterCategory('TV en vivo', this)"><span>📡 TV en vivo</span></div>
+        <div class="menu-item" onclick="filterCategory('TV', this)"><span>📡 TV en vivo</span></div>
         <div class="menu-item" onclick="filterCategory('Películas', this)"><span>🎬 Películas</span></div>
         <div class="menu-item" onclick="filterCategory('Series', this)"><span>🎞️ Series</span></div>
-        <div class="menu-item" onclick="filterCategory('Addons', this)"><span>🧩 Catálogo Addons</span></div>
-        <div class="menu-item" onclick="filterCategory('Favoritos', this)"><span>★ Favoritos</span></div>
+        <div class="menu-item" onclick="openModal('modal-addons')"><span>🧩 Catálogo Addons</span></div>
+        <div class="menu-item" onclick="filterCategory('Favoritos', this)"><span>⭐ Favoritos</span></div>
       </div>
 
       <div class="menu-group">
         <h4>Herramientas Pro</h4>
-        <div class="menu-item" onclick="toggleDualScreen()" id="btn-dual-menu"><span>🖥️ Multipantalla (2 TV)</span><span id="dual-badge">OFF</span></div>
-        <div class="menu-item" onclick="toggleCinemaMode()"><span>🎬 Modo Cine</span></div>
-        <div class="menu-item" onclick="openModal('modal-plugin')" style="color:#c4b5fd;"><span>🧩 Addons Stremio / Kino</span></div>
+        <div class="menu-item" onclick="toggleDualScreen()"><span>🖥️ Multipantalla (2 TV)</span><span id="dual-badge">OFF</span></div>
+        <div class="menu-item" onclick="toggleCinemaMode()"><span>🎥 Modo Cine</span></div>
+        <div class="menu-item" onclick="openModal('modal-addons')"><span>🧩 Addons Stremio / Kino</span></div>
         <div class="menu-item" onclick="openModal('modal-list')"><span>＋ Añadir lista M3U/Xtream</span></div>
-        <div class="menu-item" onclick="exportBackup()"><span>💾 Exportar Respaldo M3U</span></div>
-        <div class="menu-item" onclick="clearPlaylist()" style="color: var(--danger);"><span>🗑️ Limpiar biblioteca</span></div>
+        <div class="menu-item" onclick="loadDemoChannels()"><span>🎁 Cargar canales Demo</span></div>
+        <div class="menu-item" onclick="clearPlaylist()" style="color:#f87171;"><span>🗑️ Vaciar Biblioteca</span></div>
       </div>
 
       <div class="yape-box">
-        <h4>Apoya Nébula Oficial</h4>
-        <p>Contribuye al desarrollo mediante Yape:</p>
+        <h4>♥ Apoya el Proyecto</h4>
+        <p>Mantén los servidores y actualizaciones activas vía Yape:</p>
         <div class="yape-number">
           <span>974 869 839</span>
-          <button type="button" class="btn btn-yape" style="padding: 4px 8px; font-size: 0.75rem;" onclick="copyYape()">Copiar</button>
+          <button type="button" class="btn btn-yape" style="padding:3px 8px; font-size:0.75rem;" onclick="copyYape()">Copiar</button>
         </div>
       </div>
     </aside>
 
     <main>
-      <div id="screens-wrapper" class="screens-wrapper">
+      <div class="screens-wrapper" id="screens-wrapper">
         <!-- PANTALLA 1 -->
-        <div id="box-screen-1" class="player-container selected-screen" onclick="selectScreen(1)">
+        <div class="player-container" id="screen-box-1">
           <video id="video-player-1" controls playsinline></video>
           <div class="player-bar">
-            <div>
-              <strong id="np-title-1" style="display:block; font-size:0.95rem;">Pantalla 1 · Selecciona un canal</strong>
-              <span id="np-status-1" style="font-size:0.78rem; color:var(--text-muted);">Listo · HLS (.m3u8) / MP4</span>
+            <div class="player-meta">
+              <h3 id="np-title-1">Pantalla 1 · Detenida</h3>
+              <span id="np-status-1">Listo · HLS (.m3u8) / TS / MP4 / MKV</span>
             </div>
-            <div style="display:flex; gap:6px;">
-              <button type="button" class="btn btn-outline" style="padding:5px 9px; font-size:0.78rem;" onclick="enablePiP(1)">🗗 Flotante</button>
-              <button type="button" class="btn btn-outline" style="padding:5px 9px; font-size:0.78rem;" onclick="stopPlayer(1)">⏹</button>
+            <div class="player-tools">
+              <button type="button" class="btn btn-outline" onclick="togglePiP(1)">❐ Flotante</button>
+              <button type="button" class="btn btn-outline" onclick="stopPlayer(1)">■</button>
             </div>
           </div>
         </div>
 
         <!-- PANTALLA 2 (MULTIPANTALLA) -->
-        <div id="box-screen-2" class="player-container" style="display:none;" onclick="selectScreen(2)">
+        <div class="player-container" id="screen-box-2" style="display:none;">
           <video id="video-player-2" controls playsinline></video>
           <div class="player-bar">
-            <div>
-              <strong id="np-title-2" style="display:block; font-size:0.95rem;">Pantalla 2 · Haz clic aquí y elige otro canal</strong>
-              <span id="np-status-2" style="font-size:0.78rem; color:var(--text-muted);">Multipantalla activa</span>
+            <div class="player-meta">
+              <h3 id="np-title-2">Pantalla 2 · Detenida</h3>
+              <span id="np-status-2">Listo · Segunda señal simultánea</span>
             </div>
-            <div style="display:flex; gap:6px;">
-              <button type="button" class="btn btn-outline" style="padding:5px 9px; font-size:0.78rem;" onclick="enablePiP(2)">🗗 Flotante</button>
-              <button type="button" class="btn btn-outline" style="padding:5px 9px; font-size:0.78rem;" onclick="stopPlayer(2)">⏹</button>
+            <div class="player-tools">
+              <button type="button" class="btn btn-outline" onclick="togglePiP(2)">❐ Flotante</button>
+              <button type="button" class="btn btn-outline" onclick="stopPlayer(2)">■</button>
             </div>
           </div>
         </div>
       </div>
 
       <div class="controls-bar">
-        <div class="search-wrap">
-          <input type="text" id="search-box" class="search-input" placeholder="Buscar canal, película o addon..." oninput="renderChannels()" />
-          <button type="button" class="btn btn-primary" onclick="startVoiceSearch()" title="Buscar por voz">🎙️</button>
-        </div>
-        <div style="display: flex; gap: 7px; flex-wrap: wrap;">
-          <button type="button" class="btn btn-outline" id="btn-dual-top" onclick="toggleDualScreen()">🖥️ 2 Pantallas</button>
-          <button type="button" class="btn btn-outline" onclick="toggleCinemaMode()">🎬 Cine</button>
+        <input type="text" id="search-box" class="search-input" placeholder="Buscar canal, película o addon..." oninput="renderChannels()" />
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-outline" onclick="toggleDualScreen()">🖥️ 2 Pantallas</button>
+          <button type="button" class="btn btn-outline" onclick="toggleCinemaMode()">🎥 Cine</button>
           <button type="button" class="btn btn-outline" onclick="sortChannels('name')">A-Z</button>
         </div>
       </div>
 
-      <div id="channels-grid" class="channels-grid"></div>
+      <div class="channels-grid" id="channels-grid"></div>
     </main>
-  </section>
+  </div>
 
   <!-- MODAL AÑADIR LISTA -->
-  <div id="modal-list" class="modal-backdrop">
+  <div class="modal-backdrop" id="modal-list">
     <div class="modal">
-      <h3>Añadir Lista IPTV</h3>
+      <h3>＋ Añadir Lista M3U / Xtream Codes</h3>
       <div class="form-group">
         <label>Método de importación</label>
         <select id="import-type" onchange="toggleImportFields()">
-          <option value="text">Pegar código M3U directo (Recomendado)</option>
-          <option value="url">Importar por URL M3U / M3U8</option>
-          <option value="file">Archivo local (.m3u / .m3u8)</option>
-          <option value="xtream">Xtream Codes (Servidor + Usuario + Clave)</option>
+          <option value="url">Enlace URL (.m3u / .m3u8 / Xtream URL)</option>
+          <option value="xtream">Credenciales Xtream Codes (Host / Usuario / Clave)</option>
+          <option value="file">Subir archivo local (.m3u / .m3u8)</option>
+          <option value="text">Pegar código M3U directo</option>
         </select>
       </div>
 
-      <div id="field-text" class="form-group">
-        <label>Pega el contenido M3U</label>
-        <textarea id="m3u-text" rows="5" placeholder="#EXTM3U&#10;#EXTINF:-1,Canal Ejemplo&#10;https://..."></textarea>
-      </div>
-
-      <div id="field-url" class="form-group" style="display:none;">
-        <label>URL de la lista M3U</label>
-        <input type="url" id="m3u-url" placeholder="https://ejemplo.com/lista.m3u8" />
-      </div>
-
-      <div id="field-file" class="form-group" style="display:none;">
-        <label>Selecciona archivo M3U / M3U8</label>
-        <input type="file" id="m3u-file" accept=".m3u,.m3u8,.txt" />
+      <div id="field-url" class="form-group">
+        <label>URL de la lista</label>
+        <input type="text" id="m3u-url" placeholder="http://servidor.com:8880/get.php?username=..." />
       </div>
 
       <div id="field-xtream" style="display:none;">
         <div class="form-group">
-          <label>URL del Servidor</label>
-          <input type="url" id="xt-host" placeholder="http://servidor.com:8080" />
+          <label>Servidor / Host (ej. http://superxlatino.com:8880)</label>
+          <input type="text" id="xt-host" placeholder="http://superxlatino.com:8880" />
         </div>
         <div class="form-group">
           <label>Usuario</label>
-          <input type="text" id="xt-user" placeholder="Usuario" />
+          <input type="text" id="xt-user" placeholder="usuario" />
         </div>
         <div class="form-group">
           <label>Contraseña</label>
-          <input type="password" id="xt-pass" placeholder="Contraseña" />
+          <input type="password" id="xt-pass" placeholder="contraseña" />
         </div>
+      </div>
+
+      <div id="field-file" class="form-group" style="display:none;">
+        <label>Selecciona archivo .m3u o .m3u8</label>
+        <input type="file" id="m3u-file" accept=".m3u,.m3u8,.txt" />
+      </div>
+
+      <div id="field-text" class="form-group" style="display:none;">
+        <label>Pega el contenido #EXTM3U</label>
+        <textarea id="m3u-text" rows="5" placeholder="#EXTM3U&#10;#EXTINF:-1,Canal HD&#10;http://..."></textarea>
       </div>
 
       <div class="modal-footer">
         <button type="button" class="btn btn-outline" onclick="closeModal('modal-list')">Cancelar</button>
-        <button type="button" class="btn btn-primary" onclick="importList()">Importar lista</button>
+        <button type="button" class="btn btn-primary" onclick="importList()">Importar Ahora</button>
       </div>
     </div>
   </div>
 
-  <!-- MODAL ADDONS STREMIO / KINO TV -->
-  <div id="modal-plugin" class="modal-backdrop">
+  <!-- MODAL ADDONS -->
+  <div class="modal-backdrop" id="modal-addons">
     <div class="modal">
-      <h3>🧩 Gestor de Addons (Stremio / Kino TV / MAGOEDUIPTV)</h3>
-      <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1rem;">
-        Pega la URL de un manifiesto de Stremio (<strong>manifest.json</strong>) o una lista JSON externa para añadir sus canales a tu biblioteca.
-      </p>
-
-      <div class="form-group">
-        <label>Tipo de Complemento</label>
-        <select id="addon-type">
-          <option value="stremio">Addon Stremio (URL .../manifest.json)</option>
-          <option value="json">Plugin JSON / Lista Remota (Estilo Kino TV / MAGOEDUIPTV)</option>
-        </select>
+      <h3>🧩 Addons &amp; Plugins Compatibles</h3>
+      <div class="addon-item">
+        <div>
+          <h4>Kino TV / Xuper Plugin</h4>
+          <p>Catálogo de canales latinos y eventos en vivo.</p>
+        </div>
+        <button type="button" class="btn btn-primary" onclick="loadDemoChannels(); closeModal('modal-addons');">Activar</button>
       </div>
-
-      <div class="form-group">
-        <label>URL del Addon o Manifiesto</label>
-        <input type="url" id="plugin-url" placeholder="https://ejemplo.com/manifest.json" />
+      <div class="addon-item">
+        <div>
+          <h4>URL de Manifiesto Stremio / M3U</h4>
+          <p>Conecta cualquier enlace externo compatible.</p>
+        </div>
+        <button type="button" class="btn btn-outline" onclick="closeModal('modal-addons'); openModal('modal-list');">Conectar</button>
       </div>
-
-      <div style="display:flex; gap:8px; margin-bottom:1.2rem; flex-wrap:wrap;">
-        <button type="button" class="btn btn-stremio" onclick="installAddon()">＋ Instalar Addon</button>
-        <button type="button" class="btn btn-outline" onclick="loadSampleAddon()">Probar Addon Oficial Demo</button>
-      </div>
-
-      <h4 style="font-size:0.82rem; text-transform:uppercase; color:var(--text-muted); margin-bottom:0.6rem;">Addons Instalados:</h4>
-      <div id="installed-addons-list"></div>
-
       <div class="modal-footer">
-        <button type="button" class="btn btn-outline" onclick="closeModal('modal-plugin')">Cerrar</button>
+        <button type="button" class="btn btn-outline" onclick="closeModal('modal-addons')">Cerrar</button>
       </div>
     </div>
   </div>
 
   <!-- MODAL YAPE -->
-  <div id="modal-yape" class="modal-backdrop">
-    <div class="modal" style="text-align: center;">
-      <h3 style="color: #e879f9;">💜 Apoya Nébula Player</h3>
-      <p style="color: var(--text-muted); margin-bottom: 1rem;">Número Yape Oficial:</p>
-      <div style="background: var(--bg-dark); padding: 1rem; border-radius: 10px; border: 1px solid var(--yape); margin-bottom: 1rem;">
-        <h2 style="font-size: 1.8rem; margin-bottom: 8px;">974 869 839</h2>
-        <button type="button" class="btn btn-yape" onclick="copyYape()">📋 Copiar número</button>
+  <div class="modal-backdrop" id="modal-yape">
+    <div class="modal">
+      <h3>♥ Apoya Nébula Player Pro</h3>
+      <p style="color:var(--text-muted); margin-bottom:1rem;">Tu aporte ayuda a mantener activos los servidores proxy y nuevas funciones.</p>
+      <div class="yape-number" style="margin-bottom:1rem;">
+        <span>Yape Perú: 974 869 839</span>
+        <button type="button" class="btn btn-yape" onclick="copyYape()">Copiar Número</button>
       </div>
-      <button type="button" class="btn btn-outline" onclick="closeModal('modal-yape')">Cerrar</button>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" onclick="closeModal('modal-yape')">Cerrar</button>
+      </div>
     </div>
   </div>
 
-  <a href="https://wa.me/51974869839?text=Hola%2C%20necesito%20soporte%20con%20N%C3%A9bula%20Player%20Pro" target="_blank" class="wa-float">
-    💬 Soporte WhatsApp
-  </a>
+  <a href="https://wa.me/51974869839" target="_blank" class="wa-float">💬 Soporte WhatsApp</a>
 
   <footer>
-    <strong>NÉBULA PLAYER PRO OFICIAL · Reproductor Multimedia Multiplataforma</strong>
-    <p>Aviso Legal: Nébula Player es únicamente un reproductor multimedia y no aloja, distribuye ni vende contenido audiovisual ni complementos de terceros.</p>
+    Nébula Player Pro v4.0 · Reproductor IPTV Multiplataforma · No aloja contenido propio.
   </footer>
 
   <script>
+    const MI_PROXY = "https://nebulaplayer.fernandezmayta.workers.dev/?url=";
+
     var defaultDemos = [
       { id: 1, name: 'Big Buck Bunny (Demo HD)', category: 'Películas', url: 'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8', fav: true },
       { id: 2, name: 'Tears of Steel (Demo 4K)', category: 'Películas', url: 'https://demo.unified-streaming.com/k8s/features/stable/video/tears-of-steel/tears-of-steel.ism/.m3u8', fav: false },
@@ -401,11 +411,20 @@
 
     var stored = localStorage.getItem('nebula_playlist');
     var playlist = stored ? JSON.parse(stored) : defaultDemos.slice();
-    var installedAddons = JSON.parse(localStorage.getItem('nebula_addons') || '[]');
     var currentCategory = 'Todo';
-    var hlsInstances = { 1: null, 2: null };
-    var activeScreen = 1;
-    var isDual = false;
+    var isDualScreen = false;
+
+    var players = {
+      1: { hls: null, mpegts: null },
+      2: { hls: null, mpegts: null }
+    };
+
+    function usarProxy(url) {
+      if (!url) return url;
+      var clean = url.trim();
+      if (clean.startsWith(MI_PROXY)) return clean;
+      return MI_PROXY + encodeURIComponent(clean);
+    }
 
     function switchView(view) {
       document.getElementById('landing-view').style.display = (view === 'landing') ? 'block' : 'none';
@@ -415,11 +434,50 @@
 
     function openModal(id) {
       document.getElementById(id).style.display = 'flex';
-      if (id === 'modal-plugin') renderAddons();
     }
 
     function closeModal(id) {
       document.getElementById(id).style.display = 'none';
+    }
+
+    function toggleOLED() {
+      document.body.classList.toggle('oled-mode');
+    }
+
+    function toggleCinemaMode() {
+      document.body.classList.toggle('cinema-mode');
+    }
+
+    function toggleDualScreen() {
+      isDualScreen = !isDualScreen;
+      var wrapper = document.getElementById('screens-wrapper');
+      var screen2 = document.getElementById('screen-box-2');
+      var badge = document.getElementById('dual-badge');
+
+      if (isDualScreen) {
+        wrapper.classList.add('dual');
+        screen2.style.display = 'block';
+        badge.textContent = 'ON';
+        badge.style.color = '#34d399';
+      } else {
+        wrapper.classList.remove('dual');
+        screen2.style.display = 'none';
+        stopPlayer(2);
+        badge.textContent = 'OFF';
+        badge.style.color = '';
+      }
+      renderChannels();
+    }
+
+    function togglePiP(screenNum) {
+      var video = document.getElementById('video-player-' + screenNum);
+      if (document.pictureInPictureElement) {
+        document.exitPictureInPicture();
+      } else if (video && video.requestPictureInPicture) {
+        video.requestPictureInPicture().catch(function() {
+          alert('Inicia un canal primero para activar la ventana flotante.');
+        });
+      }
     }
 
     function copyYape() {
@@ -427,222 +485,13 @@
       alert('Número Yape (974 869 839) copiado al portapapeles.');
     }
 
-    /* TEMA OLED Y MODO CINE */
-    function toggleOled() {
-      document.body.classList.toggle('theme-oled');
-    }
-
-    function toggleCinemaMode() {
-      document.body.classList.toggle('cinema-mode');
-      if (document.body.classList.contains('cinema-mode')) {
-        alert('Modo Cine activado. Presiona el botón "🎬 Cine" o recarga para salir.');
-      }
-    }
-
-    /* MULTIPANTALLA (2 CANALES A LA VEZ) */
-    function toggleDualScreen() {
-      isDual = !isDual;
-      var wrap = document.getElementById('screens-wrapper');
-      var box2 = document.getElementById('box-screen-2');
-      var badge = document.getElementById('dual-badge');
-      var btnTop = document.getElementById('btn-dual-top');
-
-      if (isDual) {
-        wrap.classList.add('dual');
-        box2.style.display = 'block';
-        badge.textContent = 'ON';
-        btnTop.classList.add('btn-active');
-        selectScreen(2);
-      } else {
-        wrap.classList.remove('dual');
-        box2.style.display = 'none';
-        badge.textContent = 'OFF';
-        btnTop.classList.remove('btn-active');
-        stopPlayer(2);
-        selectScreen(1);
-      }
-    }
-
-    function selectScreen(num) {
-      activeScreen = num;
-      document.getElementById('box-screen-1').classList.toggle('selected-screen', num === 1);
-      document.getElementById('box-screen-2').classList.toggle('selected-screen', num === 2);
-    }
-
-    /* VENTANA FLOTANTE PICTURE-IN-PICTURE */
-    function enablePiP(num) {
-      var video = document.getElementById('video-player-' + num);
-      if (document.pictureInPictureEnabled && !video.disablePictureInPicture) {
-        video.requestPictureInPicture().catch(function() {
-          alert('Primero reproduce un canal en esta pantalla para activarlo en ventana flotante.');
-        });
-      } else {
-        alert('Tu navegador no soporta ventana flotante Picture-in-Picture.');
-      }
-    }
-
-    /* BÚSQUEDA POR VOZ */
-    function startVoiceSearch() {
-      var SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SpeechRecognition) {
-        return alert('Tu navegador no soporta reconocimiento de voz. Usa Google Chrome o Edge.');
-      }
-      var recognition = new SpeechRecognition();
-      recognition.lang = 'es-PE';
-      recognition.start();
-      document.getElementById('search-box').placeholder = 'Escuchando... di el nombre del canal';
-
-      recognition.onresult = function(event) {
-        var text = event.results[0][0].transcript;
-        document.getElementById('search-box').value = text;
-        document.getElementById('search-box').placeholder = 'Buscar canal, película o addon...';
-        renderChannels();
-      };
-      recognition.onerror = function() {
-        document.getElementById('search-box').placeholder = 'Buscar canal, película o addon...';
-      };
-    }
-
-    /* EXPORTAR RESPALDO M3U */
-    function exportBackup() {
-      if (playlist.length === 0) return alert('No hay canales en tu biblioteca para exportar.');
-      var content = '#EXTM3U\n';
-      for (var i = 0; i < playlist.length; i++) {
-        content += '#EXTINF:-1 group-title="' + playlist[i].category + '",' + playlist[i].name + '\n' + playlist[i].url + '\n';
-      }
-      var blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
-      var a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = 'Nebula_Player_Respaldo.m3u';
-      a.click();
-    }
-
-    /* ADDONS STREMIO Y PLUGINS */
-    async function installAddon() {
-      var type = document.getElementById('addon-type').value;
-      var url = document.getElementById('plugin-url').value.trim();
-      if (!url) return alert('Ingresa la URL del addon o manifiesto.');
-
-      try {
-        var res = await fetch(url);
-        var data = await res.json();
-
-        if (type === 'stremio') {
-          if (!data.id || !data.name) return alert('El enlace no corresponde a un manifest.json válido de Stremio.');
-          var baseUrl = url.replace(/\/manifest\.json$/i, '');
-          installedAddons.push({
-            id: data.id,
-            name: data.name,
-            description: data.description || 'Addon Stremio',
-            url: url,
-            type: 'Stremio'
-          });
-
-          if (data.catalogs && data.catalogs.length > 0) {
-            var cat = data.catalogs[0];
-            var catUrl = baseUrl + '/catalog/' + cat.type + '/' + cat.id + '.json';
-            try {
-              var catRes = await fetch(catUrl);
-              var catData = await catRes.json();
-              if (catData.metas && catData.metas.length > 0) {
-                for (var i = 0; i < Math.min(catData.metas.length, 25); i++) {
-                  var m = catData.metas[i];
-                  if (m.url || m.stream) {
-                    playlist.push({
-                      id: Date.now() + Math.random(),
-                      name: m.name + ' [' + data.name + ']',
-                      category: 'Addons',
-                      url: m.url || m.stream,
-                      fav: false
-                    });
-                  }
-                }
-                localStorage.setItem('nebula_playlist', JSON.stringify(playlist));
-              }
-            } catch (eCat) {}
-          }
-          localStorage.setItem('nebula_addons', JSON.stringify(installedAddons));
-          document.getElementById('plugin-url').value = '';
-          renderAddons();
-          renderChannels();
-          alert('Addon "' + data.name + '" instalado correctamente.');
-        } else {
-          var items = Array.isArray(data) ? data : (data.channels || data.streams || []);
-          if (items.length === 0) return alert('El plugin JSON no contiene canales reproducibles.');
-          for (var j = 0; j < items.length; j++) {
-            if (items[j].url) {
-              playlist.push({
-                id: Date.now() + Math.random(),
-                name: items[j].name || items[j].title || 'Canal Plugin',
-                category: items[j].category || 'Addons',
-                url: items[j].url,
-                fav: false
-              });
-            }
-          }
-          installedAddons.push({
-            id: 'plugin-' + Date.now(),
-            name: data.name || 'Plugin Externo',
-            description: items.length + ' canales importados',
-            url: url,
-            type: 'Plugin JSON'
-          });
-          localStorage.setItem('nebula_addons', JSON.stringify(installedAddons));
-          localStorage.setItem('nebula_playlist', JSON.stringify(playlist));
-          document.getElementById('plugin-url').value = '';
-          renderAddons();
-          renderChannels();
-          alert('Plugin instalado con ' + items.length + ' canales.');
-        }
-      } catch (err) {
-        alert('No se pudo conectar con el Addon. Verifica que el servidor permita peticiones web (HTTPS / CORS).');
-      }
-    }
-
-    function loadSampleAddon() {
-      installedAddons.push({
-        id: 'org.nebulaplayer.publictv',
-        name: 'Kino & Open Streams Pack (Demo)',
-        description: 'Paquete de demostración compatible con Nébula Addons',
-        url: 'local://demo-addon',
-        type: 'Addon Oficial'
-      });
-      localStorage.setItem('nebula_addons', JSON.stringify(installedAddons));
-
-      playlist.push(
-        { id: Date.now() + 1, name: 'Nébula Cine Acción (Addon)', category: 'Addons', url: 'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8', fav: false },
-        { id: Date.now() + 2, name: 'Nébula Sci-Fi 4K (Addon)', category: 'Addons', url: 'https://demo.unified-streaming.com/k8s/features/stable/video/tears-of-steel/tears-of-steel.ism/.m3u8', fav: false }
-      );
+    function loadDemoChannels() {
+      playlist = playlist.concat(defaultDemos);
       localStorage.setItem('nebula_playlist', JSON.stringify(playlist));
-      renderAddons();
       renderChannels();
-      alert('Addon de prueba instalado. Revisa la categoría "Catálogo Addons".');
+      alert('Canales de demostración agregados.');
     }
 
-    function removeAddon(index) {
-      installedAddons.splice(index, 1);
-      localStorage.setItem('nebula_addons', JSON.stringify(installedAddons));
-      renderAddons();
-    }
-
-    function renderAddons() {
-      var box = document.getElementById('installed-addons-list');
-      if (installedAddons.length === 0) {
-        box.innerHTML = '<p style="font-size:0.85rem; color:var(--text-muted);">No tienes addons instalados todavía.</p>';
-        return;
-      }
-      var html = '';
-      for (var i = 0; i < installedAddons.length; i++) {
-        var a = installedAddons[i];
-        html += '<div class="addon-item">' +
-                  '<div><strong>' + a.name + ' <small style="color:var(--accent);">(' + a.type + ')</small></strong><span style="font-size:0.78rem; color:var(--text-muted);">' + a.description + '</span></div>' +
-                  '<button type="button" class="btn btn-outline" style="padding:4px 8px; color:var(--danger);" onclick="removeAddon(' + i + ')">Quitar</button>' +
-                '</div>';
-      }
-      box.innerHTML = html;
-    }
-
-    /* IMPORTACIÓN M3U Y XTREAM */
     function toggleImportFields() {
       var type = document.getElementById('import-type').value;
       var list = ['text', 'url', 'file', 'xtream'];
@@ -684,7 +533,7 @@
         } else if (type === 'url') {
           var url = document.getElementById('m3u-url').value.trim();
           if (!url) return alert('Ingresa una URL válida.');
-          var res = await fetch(url);
+          var res = await fetch(usarProxy(url));
           rawText = await res.text();
         } else if (type === 'file') {
           var file = document.getElementById('m3u-file').files[0];
@@ -696,76 +545,108 @@
           var pass = document.getElementById('xt-pass').value.trim();
           if (!host || !user || !pass) return alert('Completa todos los datos.');
           var xtUrl = host + '/get.php?username=' + encodeURIComponent(user) + '&password=' + encodeURIComponent(pass) + '&type=m3u_plus&output=ts';
-          var resXt = await fetch(xtUrl);
+          var resXt = await fetch(usarProxy(xtUrl));
           rawText = await resXt.text();
         }
         var parsed = parseM3U(rawText);
-        if (parsed.length === 0) return alert('No se encontraron canales válidos o el servidor bloqueó la petición (CORS).');
+        if (parsed.length === 0) return alert('No se encontraron canales válidos o el servidor bloqueó la petición.');
         playlist = playlist.concat(parsed);
         localStorage.setItem('nebula_playlist', JSON.stringify(playlist));
         closeModal('modal-list');
         switchView('app');
-        alert('Se importaron ' + parsed.length + ' elementos.');
+        alert('Se importaron ' + parsed.length + ' canales/elementos.');
       } catch (err) {
-        alert('Error al cargar la lista. Verifica que el enlace sea HTTPS o usa "Pegar código M3U directo".');
+        alert('Error al cargar la lista. Verifica el enlace o usa "Pegar código M3U directo".');
       }
     }
 
-    /* REPRODUCCIÓN EN PANTALLA ACTIVA (1 O 2) */
-      function playStream(index) {
+    function stopPlayer(screenNum) {
+      var s = screenNum || 1;
+      var video = document.getElementById('video-player-' + s);
+      if (players[s].hls) {
+        players[s].hls.destroy();
+        players[s].hls = null;
+      }
+      if (players[s].mpegts) {
+        try {
+          players[s].mpegts.pause();
+          players[s].mpegts.unload();
+          players[s].mpegts.detachMediaElement();
+          players[s].mpegts.destroy();
+        } catch (e) {}
+        players[s].mpegts = null;
+      }
+      if (video) {
+        video.pause();
+        video.removeAttribute('src');
+        video.load();
+      }
+      document.getElementById('np-title-' + s).textContent = 'Pantalla ' + s + ' · Detenida';
+      document.getElementById('np-status-' + s).textContent = 'Listo · HLS (.m3u8) / TS / MP4 / MKV';
+    }
+
+    function playStream(index, screenNum) {
+      var s = screenNum || 1;
       var item = playlist[index];
       if (!item) return;
 
-      var video = document.getElementById('video-player');
-      var statusEl = document.getElementById('np-status');
-      document.getElementById('np-title').textContent = item.name;
+      var video = document.getElementById('video-player-' + s);
+      var titleEl = document.getElementById('np-title-' + s);
+      var statusEl = document.getElementById('np-status-' + s);
+
+      titleEl.textContent = 'Pantalla ' + s + ' · ' + item.name;
       statusEl.textContent = 'Conectando · ' + item.category;
 
-      if (hls) { hls.destroy(); hls = null; }
-      if (mpegtsPlayer) {
-        mpegtsPlayer.destroy();
-        mpegtsPlayer = null;
+      if (players[s].hls) {
+        players[s].hls.destroy();
+        players[s].hls = null;
       }
+      if (players[s].mpegts) {
+        try { players[s].mpegts.destroy(); } catch (e) {}
+        players[s].mpegts = null;
+      }
+      video.pause();
+      video.removeAttribute('src');
 
       var originalUrl = item.url.trim();
       var streamUrl = usarProxy(originalUrl);
       var lowerUrl = originalUrl.toLowerCase();
 
-      // 1. Videos VOD directos (.mp4, .mkv, .webm, .mov)
+      // 1. Archivos VOD directos (.mp4, .mkv, .webm, .mov)
       if (/\.(mp4|mkv|webm|mov)(\?|$)/i.test(lowerUrl)) {
         video.src = streamUrl;
         video.play().then(function() {
           statusEl.textContent = 'Reproduciendo Video · ' + item.category;
         }).catch(function() {
-          statusEl.textContent = 'Formato no compatible o enlace bloqueado.';
+          statusEl.textContent = 'Códec no compatible en navegador o archivo bloqueado.';
         });
         return;
       }
 
-      // 2. Enlaces Xtream puros (.ts o URLs que terminan en /numero como https://superxlatino.com)
+      // 2. Flujos MPEG-TS (.ts o URLs Xtream sin extensión como http://superxlatino.com:8880/user/pass/28244)
       var esXtreamTS = /\.ts(\?|$)/i.test(lowerUrl) || /\/\d+(\?|$)/.test(lowerUrl);
 
       if (esXtreamTS && typeof mpegts !== 'undefined' && mpegts.getFeatureList().mseLivePlayback) {
-        iniciarMpegTS(streamUrl, video, statusEl, item.category);
+        iniciarMpegTS(s, streamUrl, video, statusEl, item.category);
         return;
       }
 
-      // 3. Por defecto: HLS (.m3u8, .m3u y canales web como EPATV)
+      // 3. Por defecto: HLS (.m3u8, .m3u y canales regionales con token)
       if (typeof Hls !== 'undefined' && Hls.isSupported()) {
-        hls = new Hls({ enableWorker: true, lowLatencyMode: true });
-        hls.loadSource(streamUrl);
-        hls.attachMedia(video);
-        hls.on(Hls.Events.MANIFEST_PARSED, function() {
+        var hlsInstance = new Hls({ enableWorker: true, lowLatencyMode: true });
+        players[s].hls = hlsInstance;
+        hlsInstance.loadSource(streamUrl);
+        hlsInstance.attachMedia(video);
+        hlsInstance.on(Hls.Events.MANIFEST_PARSED, function() {
           statusEl.textContent = 'Reproduciendo HLS · ' + item.category;
           video.play();
         });
-        hls.on(Hls.Events.ERROR, function(event, data) {
+        hlsInstance.on(Hls.Events.ERROR, function(event, data) {
           if (data.fatal) {
-            hls.destroy();
-            hls = null;
-            // Si falló HLS, intentar automáticamente como flujo MPEG-TS
+            hlsInstance.destroy();
+            players[s].hls = null;
             if (typeof mpegts !== 'undefined' && mpegts.getFeatureList().mseLivePlayback) {
-              iniciarMpegTS(streamUrl, video, statusEl, item.category);
+              iniciarMpegTS(s, streamUrl, video, statusEl, item.category);
             } else {
               statusEl.textContent = 'Canal offline o enlace no compatible.';
             }
@@ -777,8 +658,8 @@
       }
     }
 
-    function iniciarMpegTS(streamUrl, video, statusEl, category) {
-      mpegtsPlayer = mpegts.createPlayer({
+    function iniciarMpegTS(s, streamUrl, video, statusEl, category) {
+      var tsPlayer = mpegts.createPlayer({
         type: 'mse',
         isLive: true,
         url: streamUrl
@@ -786,25 +667,17 @@
         enableStashBuffer: false,
         stashInitialSize: 128
       });
-      mpegtsPlayer.attachMediaElement(video);
-      mpegtsPlayer.load();
-      mpegtsPlayer.play().then(function() {
+      players[s].mpegts = tsPlayer;
+      tsPlayer.attachMediaElement(video);
+      tsPlayer.load();
+      tsPlayer.play().then(function() {
         statusEl.textContent = 'Reproduciendo TV en vivo · ' + category;
       }).catch(function() {
-        statusEl.textContent = 'Error al iniciar transmisión en vivo.';
+        statusEl.textContent = 'Canal caído o bloqueado por el servidor.';
       });
-      mpegtsPlayer.on(mpegts.Events.ERROR, function() {
-        statusEl.textContent = 'Servidor no responde o canal caído.';
+      tsPlayer.on(mpegts.Events.ERROR, function() {
+        statusEl.textContent = 'Error de transmisión o servidor no responde.';
       });
-    }
-
-    function stopPlayer(scr) {
-      var video = document.getElementById('video-player-' + scr);
-      if (hlsInstances[scr]) { hlsInstances[scr].destroy(); hlsInstances[scr] = null; }
-      video.pause();
-      video.removeAttribute('src');
-      video.load();
-      document.getElementById('np-title-' + scr).textContent = 'Pantalla ' + scr + ' · Detenida';
     }
 
     function toggleFav(index, e) {
@@ -856,19 +729,55 @@
         if (matchSearch && matchCat) {
           count++;
           var starColor = item.fav ? '#facc15' : '#64748b';
-          html += '<div class="channel-card" onclick="playStream(' + i + ')">' +
+          var btnScreen2 = isDualScreen
+            ? '<button type="button" class="play-btn-mini" onclick="playStream(' + i + ', 2)">▶ P2</button>'
+            : '';
+          html += '<div class="channel-card">' +
                     '<div><span class="channel-cat">' + item.category + '</span><div class="channel-title">' + item.name + '</div></div>' +
-                    '<div class="channel-actions"><span>▶ Pantalla ' + activeScreen + '</span><span onclick="toggleFav(' + i + ', event)" style="font-size:1.1rem; color:' + starColor + '">★</span></div>' +
+                    '<div class="channel-actions">' +
+                      '<div style="display:flex; gap:5px;">' +
+                        '<button type="button" class="play-btn-mini" onclick="playStream(' + i + ', 1)">▶ Pantalla 1</button>' +
+                        btnScreen2 +
+                      '</div>' +
+                      '<span onclick="toggleFav(' + i + ', event)" style="cursor:pointer; font-size:1.15rem; color:' + starColor + '">★</span>' +
+                    '</div>' +
                   '</div>';
         }
       }
 
       if (count === 0) {
-        grid.innerHTML = '<div style="grid-column: 1/-1; text-align:center; padding: 3rem; color: var(--text-muted);">No hay contenido aún. Haz clic en <strong>"🧩 Addons"</strong> o en <strong>"＋ Lista"</strong>.</div>';
+        grid.innerHTML = '<div style="grid-column:1/-1; text-align:center; padding:2rem; color:#94a3b8;">No hay canales en esta sección. Haz clic en "+ Lista" para importar.</div>';
       } else {
         grid.innerHTML = html;
       }
     }
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function() {
+        navigator.serviceWorker.register('./sw.js').catch(function(err) {
+          console.error('Error SW:', err);
+        });
+      });
+    }
   </script>
 </body>
 </html>
+3. Archivo manifest.json (para instalar como PWA)
+Crea el archivo manifest.json en la raíz de tu repositorio en GitHub con este contenido:
+{
+  "name": "Nébula Player Pro | Reproductor Oficial IPTV",
+  "short_name": "Nébula Pro",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#090b10",
+  "theme_color": "#090b10",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
+4. Archivo sw.js (Service Worker para PWA)
+Crea el archivo sw.js en la raíz de tu repositorio en GitHub con este contenido:
+self.addEventListener('install', (e) => self.skipWaiting());
+self.addEventListener('activate', (e) => e.waitUntil(clients.claim()));
+self.addEventListener('fetch', (e) => e.respondWith(fetch(e.request)));
