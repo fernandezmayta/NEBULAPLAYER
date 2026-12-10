@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Nébula Player | Reproductor Oficial IPTV Multiplataforma</title>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#090b10">
   <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
   <style>
     :root {
@@ -301,7 +303,7 @@
     <p>Aviso Legal: Nébula Player es únicamente un reproductor multimedia y no aloja ni vende contenido audiovisual.</p>
   </footer>
 
-  <script>
+    <script>
     var defaultDemos = [
       { id: 1, name: 'Big Buck Bunny (Demo HD)', category: 'Películas', url: 'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8', fav: true },
       { id: 2, name: 'Tears of Steel (Demo 4K)', category: 'Películas', url: 'https://demo.unified-streaming.com/k8s/features/stable/video/tears-of-steel/tears-of-steel.ism/.m3u8', fav: false },
@@ -312,6 +314,13 @@
     var playlist = stored ? JSON.parse(stored) : defaultDemos.slice();
     var currentCategory = 'Todo';
     var hls = null;
+
+    const MI_PROXY = "https://workers.dev";
+
+    function usarProxy(url) {
+      if (!url || url.startsWith(MI_PROXY)) return url;
+      return MI_PROXY + encodeURIComponent(url);
+    }
 
     function switchView(view) {
       document.getElementById('landing-view').style.display = (view === 'landing') ? 'block' : 'none';
@@ -380,7 +389,7 @@
         } else if (type === 'url') {
           var url = document.getElementById('m3u-url').value.trim();
           if (!url) return alert('Ingresa una URL válida.');
-          var res = await fetch(url);
+          var res = await fetch(usarProxy(url));
           rawText = await res.text();
         } else if (type === 'file') {
           var file = document.getElementById('m3u-file').files[0];
@@ -392,7 +401,7 @@
           var pass = document.getElementById('xt-pass').value.trim();
           if (!host || !user || !pass) return alert('Completa todos los datos.');
           var xtUrl = host + '/get.php?username=' + encodeURIComponent(user) + '&password=' + encodeURIComponent(pass) + '&type=m3u_plus&output=ts';
-          var resXt = await fetch(xtUrl);
+          var resXt = await fetch(usarProxy(xtUrl));
           rawText = await resXt.text();
         }
         var parsed = parseM3U(rawText);
@@ -403,7 +412,7 @@
         switchView('app');
         alert('Se importaron ' + parsed.length + ' elementos.');
       } catch (err) {
-        alert('Error al cargar la lista. Verifica que el enlace sea HTTPS o usa "Pegar código M3U directo".');
+        alert('Error al cargar la lista. Verifica el enlace o usa "Pegar código M3U directo".');
       }
     }
 
@@ -414,13 +423,16 @@
       document.getElementById('np-title').textContent = item.name;
       document.getElementById('np-status').textContent = 'Reproduciendo · ' + item.category;
       if (hls) { hls.destroy(); hls = null; }
-      if (typeof Hls !== 'undefined' && Hls.isSupported() && item.url.indexOf('.m3u8') !== -1) {
+
+      var urlFinal = usarProxy(item.url);
+
+      if (typeof Hls !== 'undefined' && Hls.isSupported() && (item.url.indexOf('.m3u8') !== -1 || item.url.indexOf('.ts') !== -1)) {
         hls = new Hls();
-        hls.loadSource(item.url);
+        hls.loadSource(urlFinal);
         hls.attachMedia(video);
         hls.on(Hls.Events.MANIFEST_PARSED, function() { video.play(); });
       } else {
-        video.src = item.url;
+        video.src = urlFinal;
         video.play().catch(function() {
           document.getElementById('np-status').textContent = 'Formato no compatible en navegador o enlace bloqueado.';
         });
@@ -492,10 +504,18 @@
       }
 
       if (count === 0) {
-        grid.innerHTML = '<div style="grid-column: 1/-1; text-align:center; padding: 3rem; color: var(--text-muted);">No hay contenido aún. Haz clic en <strong>"＋ Añadir Lista"</strong> o en <strong>"🎁 Cargar canales Demo"</strong>.</div>';
+        grid.innerHTML = '<div style="grid-column:1/-1; text-align:center; padding:2rem; color:#94a3b8;">No hay canales en esta sección. Haz clic en "+ Añadir Lista" para importar.</div>';
       } else {
         grid.innerHTML = html;
       }
+    }
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function() {
+        navigator.serviceWorker.register('./sw.js').catch(function(err) {
+          console.error('Error SW:', err);
+        });
+      });
     }
   </script>
 </body>
