@@ -712,28 +712,90 @@
     }
 
     /* REPRODUCCIÓN EN PANTALLA ACTIVA (1 O 2) */
-    function playStream(index) {
+      function playStream(index) {
       var item = playlist[index];
       if (!item) return;
-      var scr = activeScreen;
-      var video = document.getElementById('video-player-' + scr);
-      document.getElementById('np-title-' + scr).textContent = 'Pantalla ' + scr + ' · ' + item.name;
-      document.getElementById('np-status-' + scr).textContent = 'Reproduciendo · ' + item.category;
 
-      if (hlsInstances[scr]) { hlsInstances[scr].destroy(); hlsInstances[scr] = null; }
+      var video = document.getElementById('video-player');
+      var statusEl = document.getElementById('np-status');
+      document.getElementById('np-title').textContent = item.name;
+      statusEl.textContent = 'Conectando · ' + item.category;
 
-      if (typeof Hls !== 'undefined' && Hls.isSupported() && item.url.indexOf('.m3u8') !== -1) {
-        var h = new Hls();
-        h.loadSource(item.url);
-        h.attachMedia(video);
-        h.on(Hls.Events.MANIFEST_PARSED, function() { video.play(); });
-        hlsInstances[scr] = h;
-      } else {
-        video.src = item.url;
-        video.play().catch(function() {
-          document.getElementById('np-status-' + scr).textContent = 'Formato no compatible o enlace bloqueado.';
-        });
+      if (hls) { hls.destroy(); hls = null; }
+      if (mpegtsPlayer) {
+        mpegtsPlayer.destroy();
+        mpegtsPlayer = null;
       }
+
+      var originalUrl = item.url.trim();
+      var streamUrl = usarProxy(originalUrl);
+      var lowerUrl = originalUrl.toLowerCase();
+
+      // 1. Videos VOD directos (.mp4, .mkv, .webm, .mov)
+      if (/\.(mp4|mkv|webm|mov)(\?|$)/i.test(lowerUrl)) {
+        video.src = streamUrl;
+        video.play().then(function() {
+          statusEl.textContent = 'Reproduciendo Video · ' + item.category;
+        }).catch(function() {
+          statusEl.textContent = 'Formato no compatible o enlace bloqueado.';
+        });
+        return;
+      }
+
+      // 2. Enlaces Xtream puros (.ts o URLs que terminan en /numero como https://superxlatino.com)
+      var esXtreamTS = /\.ts(\?|$)/i.test(lowerUrl) || /\/\d+(\?|$)/.test(lowerUrl);
+
+      if (esXtreamTS && typeof mpegts !== 'undefined' && mpegts.getFeatureList().mseLivePlayback) {
+        iniciarMpegTS(streamUrl, video, statusEl, item.category);
+        return;
+      }
+
+      // 3. Por defecto: HLS (.m3u8, .m3u y canales web como EPATV)
+      if (typeof Hls !== 'undefined' && Hls.isSupported()) {
+        hls = new Hls({ enableWorker: true, lowLatencyMode: true });
+        hls.loadSource(streamUrl);
+        hls.attachMedia(video);
+        hls.on(Hls.Events.MANIFEST_PARSED, function() {
+          statusEl.textContent = 'Reproduciendo HLS · ' + item.category;
+          video.play();
+        });
+        hls.on(Hls.Events.ERROR, function(event, data) {
+          if (data.fatal) {
+            hls.destroy();
+            hls = null;
+            // Si falló HLS, intentar automáticamente como flujo MPEG-TS
+            if (typeof mpegts !== 'undefined' && mpegts.getFeatureList().mseLivePlayback) {
+              iniciarMpegTS(streamUrl, video, statusEl, item.category);
+            } else {
+              statusEl.textContent = 'Canal offline o enlace no compatible.';
+            }
+          }
+        });
+      } else {
+        video.src = streamUrl;
+        video.play();
+      }
+    }
+
+    function iniciarMpegTS(streamUrl, video, statusEl, category) {
+      mpegtsPlayer = mpegts.createPlayer({
+        type: 'mse',
+        isLive: true,
+        url: streamUrl
+      }, {
+        enableStashBuffer: false,
+        stashInitialSize: 128
+      });
+      mpegtsPlayer.attachMediaElement(video);
+      mpegtsPlayer.load();
+      mpegtsPlayer.play().then(function() {
+        statusEl.textContent = 'Reproduciendo TV en vivo · ' + category;
+      }).catch(function() {
+        statusEl.textContent = 'Error al iniciar transmisión en vivo.';
+      });
+      mpegtsPlayer.on(mpegts.Events.ERROR, function() {
+        statusEl.textContent = 'Servidor no responde o canal caído.';
+      });
     }
 
     function stopPlayer(scr) {
