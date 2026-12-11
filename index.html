@@ -401,8 +401,7 @@
   </footer>
 
   <script>
-  const WORKER_BASE = "https://nebulaplayer.fernandezmayta.workers.dev";
-const MI_PROXY = WORKER_BASE + "/?url=";
+    const MI_PROXY = "https://nebulaplayer.fernandezmayta.workers.dev/";
 
     var defaultDemos = [
       { id: 1, name: 'Big Buck Bunny (Demo HD)', category: 'Películas', url: 'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8', fav: true },
@@ -610,51 +609,76 @@ const MI_PROXY = WORKER_BASE + "/?url=";
       video.removeAttribute('src');
 
       var originalUrl = item.url.trim();
-      var streamUrl = usarProxy(originalUrl);
+      var proxyUrl = usarProxy(originalUrl);
       var lowerUrl = originalUrl.toLowerCase();
 
-      // 1. Archivos VOD directos (.mp4, .mkv, .webm, .mov)
+      // 1. Videos VOD directos (.mp4, .mkv, .webm, .mov)
       if (/\.(mp4|mkv|webm|mov)(\?|$)/i.test(lowerUrl)) {
-        video.src = streamUrl;
+        video.src = lowerUrl.startsWith('http://') ? proxyUrl : originalUrl;
         video.play().then(function() {
           statusEl.textContent = 'Reproduciendo Video · ' + item.category;
         }).catch(function() {
-          statusEl.textContent = 'Códec no compatible en navegador o archivo bloqueado.';
+          video.src = proxyUrl;
+          video.play().catch(function() {
+            statusEl.textContent = 'Códec no compatible o archivo bloqueado.';
+          });
         });
         return;
       }
 
-      // 2. Flujos MPEG-TS (.ts o URLs Xtream sin extensión como http://superxlatino.com:8880/user/pass/28244)
+      // 2. Canales en vivo Xtream (.ts o URLs que terminan en /numero)
       var esXtreamTS = /\.ts(\?|$)/i.test(lowerUrl) || /\/\d+(\?|$)/.test(lowerUrl);
-
       if (esXtreamTS && typeof mpegts !== 'undefined' && mpegts.getFeatureList().mseLivePlayback) {
-        iniciarMpegTS(s, streamUrl, video, statusEl, item.category);
+        iniciarMpegTS(s, proxyUrl, video, statusEl, item.category);
         return;
       }
 
-      // 3. Por defecto: HLS (.m3u8, .m3u y canales regionales con token)
+      // 3. Canales HLS (.m3u8): intenta directo si es HTTPS y usa proxy si falla
+      var urlInicial = lowerUrl.startsWith('https://') ? originalUrl : proxyUrl;
+      iniciarHLS(s, urlInicial, proxyUrl, video, statusEl, item.category, !lowerUrl.startsWith('https://'));
+    }
+
+    function iniciarHLS(s, urlActual, proxyUrl, video, statusEl, category, usandoProxy) {
       if (typeof Hls !== 'undefined' && Hls.isSupported()) {
-        var hlsInstance = new Hls({ enableWorker: true, lowLatencyMode: true });
+        var hlsInstance = new Hls({
+          enableWorker: true,
+          lowLatencyMode: false,         // Desactivado para priorizar estabilidad sobre latencia
+          maxBufferLength: 30,           // Guarda hasta 30 segundos de video adelantado
+          maxMaxBufferLength: 60,
+          liveSyncDurationCount: 4,      // Mantiene 4 segmentos de colchón en vivo
+          manifestLoadingMaxRetry: 4,
+          levelLoadingMaxRetry: 4,
+          fragLoadingMaxRetry: 6
+        });
         players[s].hls = hlsInstance;
-        hlsInstance.loadSource(streamUrl);
+        hlsInstance.loadSource(urlActual);
         hlsInstance.attachMedia(video);
+
         hlsInstance.on(Hls.Events.MANIFEST_PARSED, function() {
-          statusEl.textContent = 'Reproduciendo HLS · ' + item.category;
+          statusEl.textContent = 'Reproduciendo fluido · ' + category;
           video.play();
         });
+
         hlsInstance.on(Hls.Events.ERROR, function(event, data) {
           if (data.fatal) {
-            hlsInstance.destroy();
-            players[s].hls = null;
-            if (typeof mpegts !== 'undefined' && mpegts.getFeatureList().mseLivePlayback) {
-              iniciarMpegTS(s, streamUrl, video, statusEl, item.category);
+            if (data.type === Hls.ErrorTypes.NETWORK_ERROR && !usandoProxy) {
+              hlsInstance.destroy();
+              iniciarHLS(s, proxyUrl, proxyUrl, video, statusEl, category, true);
+            } else if (data.type === Hls.ErrorTypes.MEDIA_ERROR) {
+              hlsInstance.recoverMediaError();
             } else {
-              statusEl.textContent = 'Canal offline o enlace no compatible.';
+              hlsInstance.destroy();
+              players[s].hls = null;
+              if (typeof mpegts !== 'undefined' && mpegts.getFeatureList().mseLivePlayback) {
+                iniciarMpegTS(s, proxyUrl, video, statusEl, category);
+              } else {
+                statusEl.textContent = 'Señal inestable o canal caído.';
+              }
             }
           }
         });
       } else {
-        video.src = streamUrl;
+        video.src = urlActual;
         video.play();
       }
     }
@@ -665,22 +689,25 @@ const MI_PROXY = WORKER_BASE + "/?url=";
         isLive: true,
         url: streamUrl
       }, {
-        enableStashBuffer: false,
-        stashInitialSize: 128
+        enableWorker: true,
+        enableStashBuffer: true,       // Activa el colchón de memoria (evita congelamientos)
+        stashInitialSize: 512,         // Precarga 512 KB antes de arrancar para mayor fluidez
+        liveBufferLatencyChasing: true,
+        liveBufferLatencyMaxLatency: 4.5,
+        liveBufferLatencyMinRemain: 1.5
       });
       players[s].mpegts = tsPlayer;
       tsPlayer.attachMediaElement(video);
       tsPlayer.load();
       tsPlayer.play().then(function() {
-        statusEl.textContent = 'Reproduciendo TV en vivo · ' + category;
+        statusEl.textContent = 'En vivo (Estable) · ' + category;
       }).catch(function() {
         statusEl.textContent = 'Canal caído o bloqueado por el servidor.';
       });
       tsPlayer.on(mpegts.Events.ERROR, function() {
-        statusEl.textContent = 'Error de transmisión o servidor no responde.';
+        statusEl.textContent = 'Reconectando señal...';
       });
     }
-
     function toggleFav(index, e) {
       e.stopPropagation();
       playlist[index].fav = !playlist[index].fav;
