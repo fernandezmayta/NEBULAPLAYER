@@ -192,6 +192,7 @@
       <button type="button" class="btn btn-addon" onclick="openModal('modal-addons')">🧩 Addons</button>
       <button type="button" class="btn btn-outline" onclick="openModal('modal-list')">＋ Lista</button>
       <button type="button" class="btn btn-outline" onclick="toggleOLED()">◐ OLED</button>
+      <button type="button" class="btn btn-addon" id="btn-install-pwa" style="display:none;" onclick="instalarPWA()">📲 Instalar App</button>
       <button type="button" class="btn btn-yape" onclick="openModal('modal-yape')">♥ Yape</button>
     </div>
   </header>
@@ -260,7 +261,6 @@
 
     <main>
       <div class="screens-wrapper" id="screens-wrapper">
-        <!-- PANTALLA 1 -->
         <div class="player-container" id="screen-box-1">
           <video id="video-player-1" controls playsinline></video>
           <div class="player-bar">
@@ -275,7 +275,6 @@
           </div>
         </div>
 
-        <!-- PANTALLA 2 (MULTIPANTALLA) -->
         <div class="player-container" id="screen-box-2" style="display:none;">
           <video id="video-player-2" controls playsinline></video>
           <div class="player-bar">
@@ -304,7 +303,6 @@
     </main>
   </div>
 
-  <!-- MODAL AÑADIR LISTA -->
   <div class="modal-backdrop" id="modal-list">
     <div class="modal">
       <h3>＋ Añadir Lista M3U / Xtream Codes</h3>
@@ -355,7 +353,6 @@
     </div>
   </div>
 
-  <!-- MODAL ADDONS -->
   <div class="modal-backdrop" id="modal-addons">
     <div class="modal">
       <h3>🧩 Addons &amp; Plugins Compatibles</h3>
@@ -379,7 +376,6 @@
     </div>
   </div>
 
-  <!-- MODAL YAPE -->
   <div class="modal-backdrop" id="modal-yape">
     <div class="modal">
       <h3>♥ Apoya Nébula Player Pro</h3>
@@ -585,7 +581,7 @@
       document.getElementById('np-status-' + s).textContent = 'Listo · HLS (.m3u8) / TS / MP4 / MKV';
     }
 
-   function playStream(index, screenNum) {
+    function playStream(index, screenNum) {
       var s = screenNum || 1;
       var item = playlist[index];
       if (!item) return;
@@ -641,11 +637,11 @@
     function iniciarHLS(s, urlActual, proxyUrl, video, statusEl, category, usandoProxy) {
       if (typeof Hls !== 'undefined' && Hls.isSupported()) {
         var hlsInstance = new Hls({
-          enableWorker: true,
-          lowLatencyMode: false,         // Desactivado para priorizar estabilidad sobre latencia
-          maxBufferLength: 30,           // Guarda hasta 30 segundos de video adelantado
-          maxMaxBufferLength: 60,
-          liveSyncDurationCount: 4,      // Mantiene 4 segmentos de colchón en vivo
+          enableWorker: false,
+          lowLatencyMode: false,
+          maxBufferLength: 25,
+          maxMaxBufferLength: 50,
+          liveSyncDurationCount: 3,
           manifestLoadingMaxRetry: 4,
           levelLoadingMaxRetry: 4,
           fragLoadingMaxRetry: 6
@@ -689,11 +685,11 @@
         isLive: true,
         url: streamUrl
       }, {
-        enableWorker: true,
-        enableStashBuffer: true,       // Activa el colchón de memoria (evita congelamientos)
-        stashInitialSize: 512,         // Precarga 512 KB antes de arrancar para mayor fluidez
+        enableWorker: false,
+        enableStashBuffer: true,
+        stashInitialSize: 384,
         liveBufferLatencyChasing: true,
-        liveBufferLatencyMaxLatency: 4.5,
+        liveBufferLatencyMaxLatency: 5.0,
         liveBufferLatencyMinRemain: 1.5
       });
       players[s].mpegts = tsPlayer;
@@ -708,6 +704,7 @@
         statusEl.textContent = 'Reconectando señal...';
       });
     }
+
     function toggleFav(index, e) {
       e.stopPropagation();
       playlist[index].fav = !playlist[index].fav;
@@ -779,6 +776,34 @@
         grid.innerHTML = html;
       }
     }
+
+    var deferredPrompt;
+    window.addEventListener('beforeinstallprompt', function(e) {
+      e.preventDefault();
+      deferredPrompt = e;
+      var btnInstall = document.getElementById('btn-install-pwa');
+      if (btnInstall) btnInstall.style.display = 'inline-block';
+    });
+
+    function instalarPWA() {
+      if (!deferredPrompt) {
+        alert('Para instalar: abre el menú del navegador (⋮) y selecciona "Instalar aplicación" o "Agregar a pantalla de inicio".');
+        return;
+      }
+      deferredPrompt.prompt();
+      deferredPrompt.userChoice.then(function(choiceResult) {
+        if (choiceResult.outcome === 'accepted') {
+          var btnInstall = document.getElementById('btn-install-pwa');
+          if (btnInstall) btnInstall.style.display = 'none';
+        }
+        deferredPrompt = null;
+      });
+    }
+
+    window.addEventListener('appinstalled', function() {
+      var btnInstall = document.getElementById('btn-install-pwa');
+      if (btnInstall) btnInstall.style.display = 'none';
+    });
 
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function() {
