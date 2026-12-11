@@ -6,7 +6,35 @@
   <title>Nébula Player Pro | Plataforma Oficial IPTV v4.0</title>
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#090b10">
-  <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@latest">
+    // === DETECCIÓN Y NAVEGACIÓN TV (LG / Samsung / VIDAA / Android TV) ===
+    var ES_TV = /Web0S|Tizen|VIDAA|SmartTV|TV/.test(navigator.userAgent) || ES_ANDROID_NATIVO || window.innerWidth > 1200;
+    if (ES_TV) document.body.classList.add('tv-mode');
+    var tvFocusables = [];
+    function tvActualizarFoco(){
+      tvFocusables = Array.from(document.querySelectorAll('.channel-card, .menu-item, .btn, input, select'));
+      tvFocusables.forEach(function(el){ el.classList.remove('tv-focus'); });
+      if(tvFocusables[window._tvIdx || 0]) tvFocusables[window._tvIdx || 0].classList.add('tv-focus');
+    }
+    window._tvIdx = 0;
+    document.addEventListener('keydown', function(e){
+      if(!document.body.classList.contains('tv-mode')) return;
+      // 38 arriba, 40 abajo, 37 izq, 39 der, 13 OK, 461/10009/8 BACK, 27 ESC
+      if(e.keyCode===40 || e.keyCode===39){ window._tvIdx = Math.min(tvFocusables.length-1, (window._tvIdx||0)+1); tvActualizarFoco(); e.preventDefault(); }
+      if(e.keyCode===38 || e.keyCode===37){ window._tvIdx = Math.max(0, (window._tvIdx||0)-1); tvActualizarFoco(); e.preventDefault(); }
+      if(e.keyCode===13){ var el = tvFocusables[window._tvIdx||0]; if(el) el.click(); }
+      if(e.keyCode===461 || e.keyCode===10009 || e.keyCode===8 || e.keyCode===27){
+        // Si hay modal abierto, cerrarlo; si no, volver a landing
+        var mod = document.querySelector('.modal-backdrop[style*="block"], .modal-backdrop:not([style*="none"])');
+        if(window.cerrarModales) window.cerrarModales();
+        else if(typeof closeModal==='function'){ try{ closeModal('modal-list'); }catch(_){} }
+      }
+    });
+    // Refrescar foco cada vez que se renderizan canales
+    var _origRender = renderChannels;
+    renderChannels = function(){ _origRender(); setTimeout(tvActualizarFoco, 100); };
+
+</script>
   <script src="https://cdn.jsdelivr.net/npm/mpegts.js@latest/dist/mpegts.min.js"></script>
   <style>
     :root {
@@ -140,7 +168,14 @@
       #app-view { grid-template-columns: 1fr; }
       .players-wrapper.dual { grid-template-columns: 1fr; }
     }
-  </style>
+  
+    /* === MODO TV - Nébula Player === */
+    body.tv-mode #landing-view { padding: 1.5rem 3%; }
+    body.tv-mode .hero h2 { font-size: 1.8rem; }
+    body.tv-mode .channel-card:focus, body.tv-mode .channel-card.tv-focus, body.tv-mode .menu-item.tv-focus, body.tv-mode .btn.tv-focus { outline: 3px solid #6366f1; outline-offset: 2px; transform: scale(1.03); border-color: #6366f1; }
+    body.tv-mode .channels-grid { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+    body.tv-mode video { max-height: 70vh; }
+</style>
 </head>
 <body>
 
@@ -352,6 +387,14 @@
 
   <script>
     const MI_PROXY = "https://nebulaplayer.fernandezmayta.workers.dev/";
+    const PROXYS_RESPALDO = [
+      "https://nebulaplayer.fernandezmayta.workers.dev/",
+      "https://corsproxy.io/?url=",
+      "https://api.allorigins.win/raw?url="
+    ];
+    // En Android TV nativo NO usamos proxy, ExoPlayer reproduce directo sin CORS
+    const ES_ANDROID_NATIVO = !!(window.NebulaNative && window.NebulaNative.play);
+    function esUrlHttp(u){ return /^https?:\/\//i.test(u||""); }
 
     var defaultDemos = [
       { id: 1, name: 'Big Buck Bunny (Demo HD)', category: 'Películas', url: 'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8', fav: true },
@@ -370,11 +413,30 @@
       2: { hls: null, mpegts: null }
     };
 
-    function usarProxy(url) {
+    function usarProxy(url, indice) {
       if (!url) return url;
+      if (ES_ANDROID_NATIVO) return url; // Nativo no necesita proxy
       var clean = url.trim();
-      if (clean.startsWith(MI_PROXY)) return clean;
-      return MI_PROXY + encodeURIComponent(clean);
+      var base = PROXYS_RESPALDO[indice || 0];
+      if (clean.startsWith(base)) return clean;
+      // Si ya tiene otro proxy, lo limpiamos para no anidar
+      PROXYS_RESPALDO.forEach(function(p){ if(clean.startsWith(p)) clean = decodeURIComponent(clean.slice(p.length)); });
+      return base + encodeURIComponent(clean);
+    }
+    // Intenta cargar una lista probando proxies en orden
+    async function fetchConFallback(url){
+      var ultimoError = null;
+      for (var i=0;i<PROXYS_RESPALDO.length;i++){
+        try{
+          var r = await fetch(usarProxy(url, i));
+          if(!r.ok) throw new Error("HTTP "+r.status);
+          var t = await r.text();
+          if(t && t.length>20) return t;
+        }catch(e){ ultimoError=e; }
+      }
+      // Último intento directo (por si el servidor sí permite CORS)
+      var r2 = await fetch(url);
+      return await r2.text();
     }
 
     function switchView(view) {
@@ -494,7 +556,7 @@
         } else if (type === 'url') {
           var url = document.getElementById('m3u-url').value.trim();
           if (!url) return alert('Ingresa una URL válida.');
-          var res = await fetch(usarProxy(url));
+          var resText = await fetchConFallback(url); var text = resText;
           rawText = await res.text();
         } else if (type === 'file') {
           var file = document.getElementById('m3u-file').files[0];
@@ -506,7 +568,7 @@
           var pass = document.getElementById('xt-pass').value.trim();
           if (!host || !user || !pass) return alert('Completa todos los datos.');
           var xtUrl = host + '/get.php?username=' + encodeURIComponent(user) + '&password=' + encodeURIComponent(pass) + '&type=m3u_plus&output=ts';
-          var resXt = await fetch(usarProxy(xtUrl));
+          var textXt = await fetchConFallback(xtUrl);
           rawText = await resXt.text();
         }
         var parsed = parseM3U(rawText);
@@ -603,7 +665,7 @@
 
       function arrancarHLS(urlToPlay, yaUsoProxy) {
         if (typeof Hls !== 'undefined' && Hls.isSupported()) {
-          var hlsInstance = new Hls({
+          var hlsInstance = new Hls({ xhrSetup: function(xhr, url){ xhr.withCredentials=false; }, manifestLoadingMaxRetry: 3, levelLoadingMaxRetry: 4, fragLoadingMaxRetry: 4, enableWorker: true,
             enableWorker: true,
             lowLatencyMode: true
           });
@@ -697,8 +759,7 @@
       var url = document.getElementById('addon-url').value.trim();
       if (!url) return alert('Ingresa una URL válida.');
       try {
-        var res = await fetch(usarProxy(url));
-        var text = await res.text();
+        var text = await fetchConFallback(url);
         var parsed = parseM3U(text);
         if (parsed.length > 0) {
           playlist = playlist.concat(parsed);
